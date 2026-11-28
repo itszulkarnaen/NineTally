@@ -372,28 +372,52 @@ export const RealizationTab: React.FC = () => {
     );
   };
 
+  const pendingCount = Math.max(0, budgetItems.length - realizedCount);
+
   return (
     <div className="space-y-5">
       {/* Realization Summary Metrics Cards */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         {/* Metric 1: Budget Baseline */}
-        <div className="bg-[#FFFFFF] border border-[#EEEEEE] rounded-3xl p-5 shadow-xs flex flex-col justify-between">
-          <span className="text-[11px] text-[#666E61] font-semibold block">Total Alokasi Budget</span>
-          <span className="text-lg font-bold text-[#242921] mt-2">{formatRupiah(totalBudget)}</span>
-          <span className="text-[10px] text-[#666E61] mt-1 block">Baseline awal bulan</span>
+        <div className="neo-card rounded-3xl p-5 flex flex-col justify-between space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[10px] text-[#64748B] font-bold uppercase tracking-wider">
+              Total Alokasi Budget
+            </span>
+            <span className="w-7 h-7 rounded-xl bg-[#E0F2FE] text-[#0284C7] flex items-center justify-center text-xs font-bold">
+              ⊕
+            </span>
+          </div>
+          <span className="text-xl font-extrabold text-[#131B2E] font-inter">
+            {formatRupiah(totalBudget)}
+          </span>
+          <span className="text-[11px] text-[#64748B]">Baseline awal bulan berjalan</span>
         </div>
 
         {/* Metric 2: Realization Running */}
-        <div className="bg-[#FFFFFF] border border-[#EEEEEE] rounded-3xl p-5 shadow-xs flex flex-col justify-between">
-          <span className="text-[11px] text-[#666E61] font-semibold block">Total Realisasi</span>
-          <span className="text-lg font-bold text-[#2196F3] mt-2">{formatRupiah(totalRealization)}</span>
-          <div className="mt-1 flex items-center gap-1.5 text-[10px]">
-            <span className="font-semibold text-[#666E61]">Variansi:</span>
+        <div className="neo-card rounded-3xl p-5 flex flex-col justify-between space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[10px] text-[#64748B] font-bold uppercase tracking-wider">
+              Total Realisasi
+            </span>
+            <span className="w-7 h-7 rounded-xl bg-[#E0F2FE] text-[#0284C7] flex items-center justify-center text-xs font-bold">
+              ⇄
+            </span>
+          </div>
+          <span className="text-xl font-extrabold text-[#0284C7] font-inter">
+            {formatRupiah(totalRealization)}
+          </span>
+          <div>
             <span
-              className={`font-bold ${
-                netDifference > 0 ? "text-rose-600" : netDifference < 0 ? "text-[#2196F3]" : "text-[#666E61]"
+              className={`inline-flex items-center text-[10px] font-bold px-2.5 py-0.5 rounded-full ${
+                netDifference > 0
+                  ? "bg-[#FFE4E6] text-[#B90538]"
+                  : netDifference < 0
+                  ? "bg-[#6CF8BB]/50 text-[#005236]"
+                  : "bg-slate-100 text-slate-600"
               }`}
             >
+              Variansi:{" "}
               {netDifference > 0
                 ? `+${formatRupiah(netDifference)} (Over)`
                 : netDifference < 0
@@ -405,70 +429,97 @@ export const RealizationTab: React.FC = () => {
 
         {/* Metric 3: Sisa Kas Tersedia */}
         <div
-          className={`rounded-3xl p-5 border shadow-xs flex flex-col justify-between ${
-            sisaKasAnggaran < 0 ? "bg-rose-50 border-rose-200" : "bg-[#FFFFFF] border-[#EEEEEE]"
+          className={`neo-card rounded-3xl p-5 flex flex-col justify-between space-y-2 ${
+            sisaKasAnggaran < 0 ? "bg-[#FFF1F2] border-rose-200" : ""
           }`}
         >
-          <span className="text-[11px] text-[#666E61] font-semibold block">Sisa Kas Tersedia</span>
-          <span className={`text-lg font-bold mt-2 ${sisaKasAnggaran < 0 ? "text-rose-600" : "text-[#242921]"}`}>
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[10px] text-[#64748B] font-bold uppercase tracking-wider">
+              Sisa Kas Tersedia
+            </span>
+            <span
+              className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${
+                sisaKasAnggaran < 0
+                  ? "bg-[#FFE4E6] text-[#B90538]"
+                  : "bg-[#6CF8BB]/50 text-[#005236]"
+              }`}
+            >
+              {sisaKasAnggaran < 0 ? "▲ Defisit" : "Aman"}
+            </span>
+          </div>
+          <span
+            className={`text-xl font-extrabold font-inter ${
+              sisaKasAnggaran < 0 ? "text-[#B90538]" : "text-[#131B2E]"
+            }`}
+          >
             {formatRupiah(sisaKasAnggaran)}
           </span>
-          <span className="text-[10px] text-[#666E61] mt-1 block">
-            Dari Modal Anggaran ({formatRupiah(totalModalIncome)}
-            {payrollSettings.next_month_allocation ? ` • Gaji ${prevMonthKey}` : ""})
+          <span className="text-[11px] text-[#64748B]">
+            Modal {formatRupiah(totalModalIncome)}
+            {payrollSettings.next_month_allocation ? ` • Gaji ${prevMonthKey}` : ""}
           </span>
         </div>
 
         {/* Metric 4: Progress Checklist Paid */}
-        <div className="bg-[#FFFFFF] border border-[#EEEEEE] rounded-3xl p-5 shadow-xs flex flex-col justify-between">
+        <div className="neo-card rounded-3xl p-5 flex flex-col justify-between space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] text-[#666E61] font-semibold block">Status Pembayaran</span>
-            <span className="text-xs font-bold text-[#2196F3]">{progressPct}%</span>
+            <span className="text-[10px] text-[#64748B] font-bold uppercase tracking-wider">
+              Status Pembayaran
+            </span>
+            <span className="text-sm font-extrabold text-[#0284C7] font-inter">{progressPct}%</span>
           </div>
-          <div className="w-full bg-[#EEEEEE] h-2 rounded-full mt-2 overflow-hidden">
+          <div className="w-full bg-[#E2E8F0] h-2 rounded-full overflow-hidden">
             <div
-              className="bg-[#2196F3] h-full rounded-full transition-all duration-300"
+              className="bg-gradient-to-r from-[#006194] to-[#10B981] h-full rounded-full transition-all duration-300"
               style={{ width: `${progressPct}%` }}
             />
           </div>
-          <span className="text-[10px] text-[#666E61] mt-1 block">
-            <strong>{realizedCount}</strong> dari {budgetItems.length} item terlaksana
-          </span>
+          <div className="flex items-center justify-between text-[11px] text-[#64748B]">
+            <span>
+              <strong className="text-[#131B2E]">{realizedCount}</strong> dari {budgetItems.length} terlaksana
+            </span>
+            <span>{pendingCount} pos menunggu</span>
+          </div>
         </div>
       </div>
 
       {/* Realization Table Workspace */}
-      <div className="bg-[#FFFFFF] border border-[#EEEEEE] rounded-3xl p-6 shadow-xs space-y-4">
+      <div className="neo-card rounded-3xl p-6 space-y-5">
         {/* Table Controls: Title, Search & Filters */}
-        <div className="space-y-3 pb-3 border-b border-[#EEEEEE]">
+        <div className="space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h3 className="text-xs font-bold uppercase tracking-wider text-[#242921]">
-                Daftar Realisasi Cashflow Items ({sortedItems.length} dari {budgetItems.length} Item)
-              </h3>
-              <p className="text-xs text-[#666E61] mt-0.5">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h3 className="text-sm font-extrabold uppercase tracking-wider text-[#131B2E]">
+                  Daftar Realisasi Cashflow Items
+                </h3>
+                <span className="text-[10px] font-bold bg-[#E0F2FE] text-[#0369A1] px-2.5 py-0.5 rounded-full">
+                  {sortedItems.length} DARI {budgetItems.length} ITEM
+                </span>
+              </div>
+              <p className="text-xs text-[#64748B] mt-1">
                 Status realisasi pengeluaran berbasis transaksi. Klik baris data untuk melihat rincian transaksi (nominal, waktu, dan catatan).
               </p>
             </div>
 
             {/* Search Bar */}
-            <div className="relative w-full sm:w-64">
-              <Search className="w-3.5 h-3.5 text-[#666E61] absolute left-3 top-1/2 -translate-y-1/2" />
+            <div className="relative w-full sm:w-72">
+              <Search className="w-3.5 h-3.5 text-[#94A3B8] absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
-                placeholder="Cari nama, kode item..."
+                placeholder="Cari nama, pos, kode item..."
                 value={realizationSearch}
                 onChange={(e) => setRealizationSearch(e.target.value)}
-                className="w-full bg-[#E3F2FD]/30 border border-[#EEEEEE] rounded-xl pl-8 pr-7 py-1.5 text-xs text-[#242921] placeholder:text-[#666E61]/60 focus:outline-none focus:border-[#2196F3]"
+                className="w-full bg-[#F2F5FF] border border-[#E2E8F0] rounded-full pl-9 pr-8 py-2 text-xs text-[#131B2E] placeholder:text-[#94A3B8] focus:outline-none focus:border-[#0284C7]"
               />
               {realizationSearch && (
                 <button
                   type="button"
                   onClick={() => setRealizationSearch("")}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 text-[#666E61] hover:text-[#242921] p-0.5 cursor-pointer"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#64748B] hover:text-[#131B2E] p-0.5 cursor-pointer"
                   title="Hapus pencarian"
                 >
-                  <X className="w-3 h-3" />
+                  <X className="w-3.5 h-3.5" />
                 </button>
               )}
             </div>
@@ -476,16 +527,15 @@ export const RealizationTab: React.FC = () => {
 
           {/* Filter Bar: Kategori, Status, Urgency, Reset */}
           <div className="flex flex-wrap items-center gap-2 pt-1">
-            <div className="flex items-center gap-1.5 text-xs text-[#666E61] shrink-0">
-              <Filter className="w-3.5 h-3.5 text-[#2196F3]" />
-              <span className="font-semibold text-[11px]">Filter:</span>
+            <div className="flex items-center gap-1.5 text-xs text-[#64748B] shrink-0 mr-1">
+              <Filter className="w-3.5 h-3.5 text-[#0284C7]" />
+              <span className="font-bold text-[11px]">Filter:</span>
             </div>
 
-            {/* Filter Kategori */}
             <select
               value={filterCategory}
               onChange={(e) => setFilterCategory(e.target.value)}
-              className="bg-[#E3F2FD]/40 border border-[#EEEEEE] rounded-xl px-2.5 py-1 text-xs text-[#242921] font-medium focus:outline-none focus:border-[#2196F3] cursor-pointer"
+              className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-full px-3.5 py-1.5 text-xs text-[#131B2E] font-semibold focus:outline-none focus:border-[#0284C7] cursor-pointer"
             >
               <option value="ALL">Semua Kategori</option>
               {availableCategories.map((cat) => (
@@ -495,11 +545,10 @@ export const RealizationTab: React.FC = () => {
               ))}
             </select>
 
-            {/* Filter Status */}
             <select
               value={filterStatus}
               onChange={(e) => setFilterStatus(e.target.value)}
-              className="bg-[#E3F2FD]/40 border border-[#EEEEEE] rounded-xl px-2.5 py-1 text-xs text-[#242921] font-medium focus:outline-none focus:border-[#2196F3] cursor-pointer"
+              className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-full px-3.5 py-1.5 text-xs text-[#131B2E] font-semibold focus:outline-none focus:border-[#0284C7] cursor-pointer"
             >
               <option value="ALL">Semua Status</option>
               <option value="Overbudget">Overbudget</option>
@@ -508,11 +557,10 @@ export const RealizationTab: React.FC = () => {
               <option value="Outstanding">Outstanding</option>
             </select>
 
-            {/* Filter Urgency */}
             <select
               value={filterUrgency}
               onChange={(e) => setFilterUrgency(e.target.value)}
-              className="bg-[#E3F2FD]/40 border border-[#EEEEEE] rounded-xl px-2.5 py-1 text-xs text-[#242921] font-medium focus:outline-none focus:border-[#2196F3] cursor-pointer"
+              className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-full px-3.5 py-1.5 text-xs text-[#131B2E] font-semibold focus:outline-none focus:border-[#0284C7] cursor-pointer"
             >
               <option value="ALL">Semua Urgency</option>
               <option value="HIGHEST">HIGHEST (Urgent)</option>
@@ -520,12 +568,11 @@ export const RealizationTab: React.FC = () => {
               <option value="NORMAL">NORMAL</option>
             </select>
 
-            {/* Reset Filter Button */}
             {hasActiveFilters && (
               <button
                 type="button"
                 onClick={handleResetFilters}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition cursor-pointer active:scale-95 ml-auto sm:ml-0"
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-bold text-[#B90538] bg-[#FFE4E6] hover:bg-rose-200 transition cursor-pointer active:scale-95 ml-auto sm:ml-0"
               >
                 <RotateCcw className="w-3 h-3" />
                 <span>Reset Filter</span>
@@ -535,19 +582,20 @@ export const RealizationTab: React.FC = () => {
         </div>
 
         {budgetItems.length === 0 ? (
-          <div className="p-12 text-center text-xs text-[#666E61]">
-            Belum ada cashflow item yang dibuat di bulan {selectedMonth}. Susun item di menu <strong>Budget</strong> terlebih dahulu.
+          <div className="p-12 text-center text-xs text-[#64748B]">
+            Belum ada cashflow item yang dibuat di bulan {selectedMonth}. Susun item di menu{" "}
+            <strong>Budget Planning</strong> terlebih dahulu.
           </div>
         ) : sortedItems.length === 0 ? (
           <div className="p-10 text-center space-y-2">
-            <p className="text-xs font-bold text-[#242921]">Item Tidak Ditemukan</p>
-            <p className="text-xs text-[#666E61]">
+            <p className="text-xs font-bold text-[#131B2E]">Item Tidak Ditemukan</p>
+            <p className="text-xs text-[#64748B]">
               Tidak ada item yang cocok dengan filter atau kata kunci pencarian.
             </p>
             <button
               type="button"
               onClick={handleResetFilters}
-              className="text-xs font-bold text-[#2196F3] underline cursor-pointer"
+              className="text-xs font-bold text-[#0284C7] underline cursor-pointer"
             >
               Reset Semua Filter
             </button>
@@ -558,110 +606,140 @@ export const RealizationTab: React.FC = () => {
               tabIndex={0}
               role="region"
               aria-label="Tabel Realisasi Cashflow"
-              className="overflow-x-auto focus:outline-none"
+              className="overflow-x-auto focus:outline-none rounded-2xl border border-[#E2E8F0]/70"
             >
               <table className="w-full text-left text-xs">
-                <thead>
-                  <tr className="border-b border-[#EEEEEE] text-[#666E61]">
+                <thead className="bg-[#F8FAFC]">
+                  <tr className="border-b border-[#E2E8F0] text-[10px] font-bold uppercase tracking-wider text-[#64748B]">
                     {renderSortHeader("Nama Cashflow Item", "name", "left")}
                     {renderSortHeader("Kategori", "category", "left")}
                     {renderSortHeader("Urgency", "urgency", "left")}
-                    {renderSortHeader("Budget Plan", "budget", "left")}
+                    {renderSortHeader("Budget Plan", "budget", "right")}
+                    <th scope="col" className="py-3 px-3 text-right">
+                      Realisasi Riil
+                    </th>
                     {renderSortHeader("Status", "status", "center")}
                     {renderSortHeader("Selisih", "diff", "right")}
-                    <th scope="col" className="py-2.5 px-3 text-center w-24">
-                      Rincian
+                    <th scope="col" className="py-3 px-3 text-center w-24">
+                      Aksi
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#EEEEEE] text-[#242921]">
+                <tbody className="divide-y divide-[#E2E8F0]/70 text-[#131B2E]">
                   {paginatedItems.map((item) => {
                     const unit = cashflowUnits.find((u) => u.id === item.cashflow_unit_id);
                     const isIncome = unit?.unit_type === "INCOME";
-                    const isRolloverSalary =
-                      isIncome &&
-                      payrollSettings.next_month_allocation &&
-                      item.cashflow_unit_id === incomeUnitId;
                     const currentRealization = item.realization_amount ?? item.projection_amount ?? 0;
                     const diff = currentRealization - item.budget_amount;
                     const statusInfo = getFinanceStatus(item);
+                    const isOverRow = statusInfo.label === "Overbudget";
 
                     return (
                       <tr
                         key={item.id}
                         onClick={() => setSelectedItemForDetail(item)}
                         className={`transition cursor-pointer group select-none ${
-                          isIncome ? "bg-emerald-50/20 hover:bg-emerald-50/50" : "hover:bg-[#E3F2FD]/30"
+                          isOverRow
+                            ? "bg-[#FFF1F2]/75 hover:bg-[#FFE4E6]/60"
+                            : isIncome
+                            ? "bg-[#ECFDF5]/40 hover:bg-[#D1FAE5]/40"
+                            : "hover:bg-[#F0F7FD]"
                         }`}
                         title="Klik baris untuk melihat rincian riwayat transaksi"
                       >
-                        <td className="py-2.5 px-3">
-                          <span className="font-semibold text-xs text-[#242921] group-hover:text-[#2196F3] transition-colors whitespace-nowrap">
-                            {unit?.name || "Cashflow Item"}
-                          </span>
+                        <td className="py-3.5 px-3">
+                          <div className="flex items-center gap-2">
+                            <span
+                              className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                                isOverRow
+                                  ? "bg-rose-500"
+                                  : statusInfo.label.startsWith("Settled")
+                                  ? "bg-emerald-500"
+                                  : statusInfo.label === "Partially Paid"
+                                  ? "bg-[#0284C7]"
+                                  : "bg-slate-300"
+                              }`}
+                            />
+                            <span className="font-bold text-xs text-[#131B2E] group-hover:text-[#0284C7] transition-colors whitespace-nowrap">
+                              {unit?.name || "Cashflow Item"}
+                            </span>
+                          </div>
                         </td>
-                        <td className="py-2.5 px-3">
+                        <td className="py-3.5 px-3">
                           <span
-                            className={`text-[10px] px-2 py-0.5 rounded-lg font-semibold whitespace-nowrap ${
+                            className={`text-[10px] px-2.5 py-0.5 rounded-full font-bold whitespace-nowrap ${
                               isIncome
-                                ? "bg-emerald-100 text-emerald-800 border border-emerald-200"
-                                : "bg-[#E3F2FD] text-[#666E61]"
+                                ? "bg-[#6CF8BB]/50 text-[#005236]"
+                                : isOverRow
+                                ? "bg-[#FFE4E6] text-[#B90538]"
+                                : "bg-[#E2E8F0]/70 text-[#475569]"
                             }`}
                           >
                             {unit?.category || unit?.unit_type}
                           </span>
                         </td>
-                        <td className="py-2.5 px-3">
+                        <td className="py-3.5 px-3">
                           <span
-                            className={`text-[10px] font-bold px-2 py-0.5 rounded-md whitespace-nowrap ${
+                            className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap ${
                               item.urgency === "HIGHEST"
-                                ? "text-rose-600 bg-rose-50"
+                                ? "text-[#B90538] bg-[#FFE4E6]"
                                 : item.urgency === "HIGH"
-                                ? "text-amber-700 bg-amber-50"
-                                : "text-[#666E61] bg-slate-100"
+                                ? "text-[#0369A1] bg-[#E0F2FE]"
+                                : "text-[#475569] bg-slate-100"
                             }`}
                           >
                             {item.urgency}
                           </span>
                         </td>
-                        <td className="py-2.5 px-3 font-medium text-[#242921] whitespace-nowrap">
+                        <td className="py-3.5 px-3 text-right font-medium text-[#475569] font-inter whitespace-nowrap">
                           {formatRupiah(item.budget_amount)}
                         </td>
-                        <td className="py-2.5 px-3 text-center">
+                        <td
+                          className={`py-3.5 px-3 text-right font-extrabold font-inter whitespace-nowrap ${
+                            isOverRow
+                              ? "text-[#B90538]"
+                              : isIncome
+                              ? "text-[#006C49]"
+                              : "text-[#131B2E]"
+                          }`}
+                        >
+                          {formatRupiah(currentRealization)}
+                        </td>
+                        <td className="py-3.5 px-3 text-center">
                           <button
                             type="button"
                             onClick={(e) => {
                               e.stopPropagation();
                               toggleItemRealized(item.id);
                             }}
-                            className={`px-2.5 py-0.5 rounded-lg text-[10px] font-bold border transition flex items-center justify-center gap-1 mx-auto whitespace-nowrap active:scale-95 cursor-pointer ${statusInfo.badgeClass}`}
+                            className={`px-3 py-1 rounded-full text-[10px] font-bold border transition inline-flex items-center justify-center gap-1 mx-auto whitespace-nowrap active:scale-95 cursor-pointer ${statusInfo.badgeClass}`}
                             title="Klik untuk ubah status realisasi"
                           >
                             {statusInfo.icon && <statusInfo.icon className="w-3 h-3 shrink-0" />}
                             <span>{statusInfo.label}</span>
                           </button>
                         </td>
-                        <td className="py-2.5 px-3 text-right whitespace-nowrap">
+                        <td className="py-3.5 px-3 text-right whitespace-nowrap font-inter">
                           {diff > 0 ? (
-                            <span className="text-rose-600 font-bold text-xs">
+                            <span className="text-[#B90538] font-extrabold text-xs">
                               +{formatRupiah(diff)}
                             </span>
                           ) : diff < 0 && (currentRealization > 0 || item.is_realized) ? (
-                            <span className="text-emerald-600 font-semibold text-xs" title="Hemat / Sisa Budget">
+                            <span className="text-[#006C49] font-bold text-xs" title="Hemat / Sisa Budget">
                               -{formatRupiah(Math.abs(diff))}
                             </span>
                           ) : (
-                            <span className="text-[#666E61] text-xs font-medium">-</span>
+                            <span className="text-[#94A3B8] text-xs font-medium">-</span>
                           )}
                         </td>
-                        <td className="py-2.5 px-3 text-center whitespace-nowrap">
+                        <td className="py-3.5 px-3 text-center whitespace-nowrap">
                           <button
                             type="button"
                             onClick={(e) => {
                               e.stopPropagation();
                               setSelectedItemForDetail(item);
                             }}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-semibold text-[#2196F3] bg-[#E3F2FD] hover:bg-[#2196F3] hover:text-white transition cursor-pointer active:scale-95 shadow-2xs"
+                            className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-[11px] font-bold text-[#0369A1] bg-[#F0F7FD] hover:bg-[#0284C7] hover:text-white border border-[#E2E8F0] transition cursor-pointer active:scale-95"
                           >
                             <span>Detail</span>
                             <ChevronRight className="w-3 h-3" />
@@ -675,32 +753,31 @@ export const RealizationTab: React.FC = () => {
             </div>
 
             {/* Pagination Controls */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-[#EEEEEE] text-xs text-[#666E61]">
-              {/* Left: Info items and page size selector */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 text-xs text-[#64748B]">
               <div className="flex items-center gap-3 flex-wrap">
                 <span>
                   Menampilkan{" "}
-                  <strong className="text-[#242921]">
+                  <strong className="text-[#131B2E]">
                     {sortedItems.length === 0 ? 0 : (safeCurrentPage - 1) * pageSize + 1}
                   </strong>{" "}
                   -{" "}
-                  <strong className="text-[#242921]">
+                  <strong className="text-[#131B2E]">
                     {Math.min(safeCurrentPage * pageSize, sortedItems.length)}
                   </strong>{" "}
-                  dari <strong className="text-[#242921]">{sortedItems.length}</strong> item
+                  dari <strong className="text-[#131B2E]">{sortedItems.length}</strong> item
                   {sortedItems.length !== budgetItems.length && (
-                    <span className="ml-1 text-[11px] text-[#666E61]">
+                    <span className="ml-1 text-[11px] text-[#64748B]">
                       (difilter dari total {budgetItems.length})
                     </span>
                   )}
                 </span>
 
                 <div className="flex items-center gap-1.5 ml-1">
-                  <span className="text-[11px] text-[#666E61]">Tampilkan:</span>
+                  <span className="text-[11px] text-[#64748B]">Tampilkan:</span>
                   <select
                     value={pageSize}
                     onChange={(e) => setPageSize(Number(e.target.value))}
-                    className="bg-[#E3F2FD]/40 border border-[#EEEEEE] rounded-lg px-2 py-0.5 text-xs text-[#242921] font-semibold focus:outline-none focus:border-[#2196F3] cursor-pointer"
+                    className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-full px-2.5 py-0.5 text-xs text-[#131B2E] font-bold focus:outline-none focus:border-[#0284C7] cursor-pointer"
                   >
                     <option value={10}>10</option>
                     <option value={20}>20</option>
@@ -709,24 +786,22 @@ export const RealizationTab: React.FC = () => {
                 </div>
               </div>
 
-              {/* Right: Page Navigation Buttons */}
-              <div className="flex items-center gap-1 self-end sm:self-auto">
+              <div className="flex items-center gap-1.5 self-end sm:self-auto">
                 <button
                   type="button"
                   onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                   disabled={safeCurrentPage === 1}
                   aria-label="Halaman sebelumnya"
-                  className="p-1.5 rounded-xl border border-[#EEEEEE] hover:bg-[#E3F2FD] text-[#242921] disabled:opacity-30 disabled:cursor-not-allowed transition cursor-pointer"
+                  className="w-8 h-8 rounded-full border border-[#E2E8F0] hover:bg-[#E0F2FE] text-[#131B2E] disabled:opacity-30 disabled:cursor-not-allowed transition flex items-center justify-center cursor-pointer"
                   title="Halaman sebelumnya"
                 >
                   <ChevronLeft className="w-4 h-4" />
                 </button>
 
-                {/* Page Number Buttons */}
                 <div className="flex items-center gap-1">
                   {getPageNumbers(safeCurrentPage, totalPages).map((p, idx) =>
                     p === "..." ? (
-                      <span key={`dots-${idx}`} className="px-1.5 py-0.5 text-[#666E61] select-none">
+                      <span key={`dots-${idx}`} className="px-1.5 py-0.5 text-[#64748B] select-none">
                         ...
                       </span>
                     ) : (
@@ -734,10 +809,10 @@ export const RealizationTab: React.FC = () => {
                         key={`page-${p}`}
                         type="button"
                         onClick={() => setCurrentPage(p as number)}
-                        className={`w-7 h-7 rounded-xl text-xs font-semibold transition cursor-pointer ${
+                        className={`w-8 h-8 rounded-full text-xs font-bold transition cursor-pointer ${
                           safeCurrentPage === p
-                            ? "bg-[#2196F3] text-white shadow-2xs"
-                            : "border border-[#EEEEEE] text-[#242921] hover:bg-[#E3F2FD]"
+                            ? "bg-[#006194] text-white shadow-xs"
+                            : "border border-[#E2E8F0] text-[#131B2E] hover:bg-[#E0F2FE]"
                         }`}
                       >
                         {p}
@@ -751,7 +826,7 @@ export const RealizationTab: React.FC = () => {
                   onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
                   disabled={safeCurrentPage === totalPages}
                   aria-label="Halaman berikutnya"
-                  className="p-1.5 rounded-xl border border-[#EEEEEE] hover:bg-[#E3F2FD] text-[#242921] disabled:opacity-30 disabled:cursor-not-allowed transition cursor-pointer"
+                  className="w-8 h-8 rounded-full border border-[#E2E8F0] hover:bg-[#E0F2FE] text-[#131B2E] disabled:opacity-30 disabled:cursor-not-allowed transition flex items-center justify-center cursor-pointer"
                   title="Halaman berikutnya"
                 >
                   <ChevronRight className="w-4 h-4" />
@@ -761,6 +836,47 @@ export const RealizationTab: React.FC = () => {
           </div>
         )}
       </div>
+
+      {/* Cheerful Summary Banner */}
+      {budgetItems.length > 0 && (
+        <div className="neo-card rounded-3xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <span className="w-10 h-10 rounded-2xl bg-[#ECFDF5] text-[#006C49] flex items-center justify-center text-lg shrink-0">
+              🎉
+            </span>
+            <div>
+              <h4 className="text-sm font-extrabold text-[#131B2E]">
+                Keren, {progressPct}% Pos Aman
+              </h4>
+              <p className="text-xs text-[#64748B]">
+                {pendingCount === 0
+                  ? "Semua pos cashflow bulan ini sudah terlaksana!"
+                  : `Tinggal ${pendingCount} pembayaran lagi sebelum akhir bulan berjalan.`}
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 self-end sm:self-auto">
+            {pendingCount > 0 && (
+              <button
+                type="button"
+                onClick={() => setFilterStatus("Outstanding")}
+                className="px-4 py-2 rounded-full text-xs font-bold bg-[#F0F7FD] hover:bg-[#E0F2FE] text-[#0369A1] transition cursor-pointer"
+              >
+                Lihat Pos Menunggu
+              </button>
+            )}
+            {sisaKasAnggaran < 0 && (
+              <button
+                type="button"
+                onClick={() => setFilterStatus("Overbudget")}
+                className="px-4 py-2 rounded-full text-xs font-bold bg-[#6CF8BB]/60 hover:bg-[#6CF8BB] text-[#005236] transition cursor-pointer"
+              >
+                Review Defisit
+              </button>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Realization Detail Modal */}
       {selectedItemForDetail && (

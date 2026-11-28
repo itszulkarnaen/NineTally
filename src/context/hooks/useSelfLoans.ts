@@ -25,6 +25,16 @@ const isMissingSelfLoansTableError = (err: { code?: string; message?: string }) 
         err.message.includes("does not exist"))
   );
 
+function formatSelfLoanDbError(
+  err: { code?: string; message?: string },
+  fallbackPrefix: string
+): string {
+  if (isMissingSelfLoansTableError(err)) {
+    return "Tabel self_loans / self_loan_payments belum ada di Supabase. Jalankan supabase/self_loans_upgrade.sql di SQL Editor terlebih dahulu.";
+  }
+  return `${fallbackPrefix}: ${err.message || "Error tidak diketahui"}`;
+}
+
 export function useSelfLoans({
   assets,
   updateAsset,
@@ -111,10 +121,10 @@ export function useSelfLoans({
           created_at: nowIso,
         });
 
-        if (error && !isMissingSelfLoansTableError(error)) {
+        if (error) {
           return {
             success: false,
-            message: `Gagal menyimpan Self-Loan ke database: ${error.message}`,
+            message: formatSelfLoanDbError(error, "Gagal menyimpan Self-Loan ke database"),
           };
         }
       } catch (err: unknown) {
@@ -204,10 +214,10 @@ export function useSelfLoans({
           created_at: nowIso,
         });
 
-        if (payErr && !isMissingSelfLoansTableError(payErr)) {
+        if (payErr) {
           return {
             success: false,
-            message: `Gagal mencatat pembayaran cicilan ke database: ${payErr.message}`,
+            message: formatSelfLoanDbError(payErr, "Gagal mencatat pembayaran cicilan ke database"),
           };
         }
 
@@ -221,10 +231,10 @@ export function useSelfLoans({
           })
           .eq("id", loan.id);
 
-        if (loanErr && !isMissingSelfLoansTableError(loanErr)) {
+        if (loanErr) {
           return {
             success: false,
-            message: `Gagal memperbarui status pinjaman di database: ${loanErr.message}`,
+            message: formatSelfLoanDbError(loanErr, "Gagal memperbarui status pinjaman di database"),
           };
         }
       } catch (err: unknown) {
@@ -281,10 +291,10 @@ export function useSelfLoans({
     if (isSupabaseConfigured) {
       try {
         const { error } = await supabase.from("self_loans").delete().eq("id", id);
-        if (error && !isMissingSelfLoansTableError(error)) {
+        if (error) {
           return {
             success: false,
-            message: `Gagal menghapus riwayat Self-Loan dari database: ${error.message}`,
+            message: formatSelfLoanDbError(error, "Gagal menghapus riwayat Self-Loan dari database"),
           };
         }
       } catch (err: unknown) {

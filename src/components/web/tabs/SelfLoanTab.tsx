@@ -97,66 +97,78 @@ export const SelfLoanTab: React.FC<SelfLoanTabProps> = ({
     }
   };
 
+  const remainingPct = Math.max(0, 100 - summary.overallProgress);
+  const ringCircumference = 2 * Math.PI * 40;
+  const ringDashOffset = ringCircumference * (1 - summary.overallProgress / 100);
+
   return (
     <div className="space-y-5">
       {/* 1. SUMMARY METRICS */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-[#FFFFFF] border border-[#EEEEEE] rounded-3xl p-5 shadow-xs flex flex-col justify-between">
-          <div className="flex items-center justify-between text-xs text-[#666E61]">
-            <span className="font-semibold">Sisa Utang ke Diri Sendiri</span>
-            <HandCoins className="w-4 h-4 text-rose-500" />
+        <div className="neo-card rounded-3xl p-5 flex flex-col justify-between space-y-2">
+          <div className="flex items-center justify-between text-xs text-[#64748B]">
+            <span className="font-bold text-[10px] uppercase tracking-wider">Sisa Utang ke Diri</span>
+            <span className="w-7 h-7 rounded-xl bg-[#F2F5FF] text-[#0284C7] flex items-center justify-center">
+              <HandCoins className="w-4 h-4" />
+            </span>
           </div>
-          <span className="text-xl font-bold text-rose-600 mt-2">
+          <span className="text-xl font-extrabold text-[#131B2E] font-inter">
             {formatRupiah(summary.activeRemaining)}
           </span>
-          <span className="text-[11px] text-[#666E61] mt-1">
-            {summary.activeCount} pinjaman aktif • 0% bunga
+          <span className="text-[11px] text-[#64748B]">
+            • {summary.activeCount} pinjaman aktif • 0% bunga
           </span>
         </div>
 
-        <div className="bg-[#FFFFFF] border border-[#EEEEEE] rounded-3xl p-5 shadow-xs flex flex-col justify-between">
-          <div className="flex items-center justify-between text-xs text-[#666E61]">
-            <span className="font-semibold">Total Pokok Dicairkan</span>
-            <Wallet className="w-4 h-4 text-[#2196F3]" />
+        <div className="neo-card rounded-3xl p-5 flex flex-col justify-between space-y-2">
+          <div className="flex items-center justify-between text-xs text-[#64748B]">
+            <span className="font-bold text-[10px] uppercase tracking-wider">Total Pokok Dicairkan</span>
+            <span className="w-7 h-7 rounded-xl bg-[#E0F2FE] text-[#0284C7] flex items-center justify-center">
+              <Wallet className="w-4 h-4" />
+            </span>
           </div>
-          <span className="text-xl font-bold text-[#242921] mt-2">
+          <span className="text-xl font-extrabold text-[#131B2E] font-inter">
             {formatRupiah(summary.totalPrincipal)}
           </span>
-          <span className="text-[11px] text-[#666E61] mt-1">Akumulasi dana yang dipinjam</span>
+          <span className="text-[11px] text-[#64748B]">Total dana dipinjam</span>
         </div>
 
-        <div className="bg-[#FFFFFF] border border-[#EEEEEE] rounded-3xl p-5 shadow-xs flex flex-col justify-between">
-          <div className="flex items-center justify-between text-xs text-[#666E61]">
-            <span className="font-semibold">Sudah Dikembalikan</span>
-            <ArrowDownLeft className="w-4 h-4 text-emerald-600" />
+        <div className="neo-card rounded-3xl p-5 flex flex-col justify-between space-y-2">
+          <div className="flex items-center justify-between text-xs text-[#64748B]">
+            <span className="font-bold text-[10px] uppercase tracking-wider">Sudah Dikembalikan</span>
+            <span className="w-7 h-7 rounded-xl bg-[#ECFDF5] text-[#006C49] flex items-center justify-center">
+              <ArrowDownLeft className="w-4 h-4" />
+            </span>
           </div>
-          <span className="text-xl font-bold text-emerald-700 mt-2">
+          <span className="text-xl font-extrabold text-[#006C49] font-inter">
             {formatRupiah(summary.totalPaid)}
           </span>
-          <span className="text-[11px] text-[#666E61] mt-1">
-            Progress pelunasan: {summary.overallProgress}%
+          <span className="text-[11px] text-[#64748B]">
+            • Progress pelunasan: {summary.overallProgress}%
           </span>
         </div>
 
-        <div className="bg-[#FFFFFF] border border-[#EEEEEE] rounded-3xl p-5 shadow-xs flex flex-col justify-between">
-          <div className="flex items-center justify-between text-xs text-[#666E61]">
-            <span className="font-semibold">Status Riwayat Loan</span>
-            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+        <div className="neo-card rounded-3xl p-5 flex flex-col justify-between space-y-2">
+          <div className="flex items-center justify-between text-xs text-[#64748B]">
+            <span className="font-bold text-[10px] uppercase tracking-wider">Status Riwayat</span>
+            <span className="w-7 h-7 rounded-xl bg-[#F2F5FF] text-[#475569] flex items-center justify-center">
+              <CheckCircle2 className="w-4 h-4" />
+            </span>
           </div>
-          <span className="text-xl font-bold text-[#242921] mt-2">
+          <span className="text-xl font-extrabold text-[#131B2E] font-inter">
             {summary.paidCount} Lunas
           </span>
-          <span className="text-[11px] text-[#666E61] mt-1">
-            Dari total {selfLoans.length} pinjaman
+          <span className="text-[11px] text-[#64748B]">
+            {summary.activeCount} pinjaman berjalan
           </span>
         </div>
       </div>
 
       {/* 2. ACTION BAR */}
-      <div className="bg-[#FFFFFF] border border-[#EEEEEE] rounded-3xl p-5 shadow-xs flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-1.5 bg-[#E3F2FD]/40 p-1 rounded-2xl border border-[#EEEEEE]">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-1.5 bg-white p-1.5 rounded-full border border-[#E2E8F0] shadow-xs">
           {[
-            { id: "ALL" as const, label: "Semua" },
+            { id: "ALL" as const, label: `Semua (${selfLoans.length})` },
             { id: "ACTIVE" as const, label: `Aktif (${summary.activeCount})` },
             { id: "PAID" as const, label: `Lunas (${summary.paidCount})` },
           ].map((tab) => (
@@ -164,10 +176,10 @@ export const SelfLoanTab: React.FC<SelfLoanTabProps> = ({
               key={tab.id}
               type="button"
               onClick={() => setStatusFilter(tab.id)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
+              className={`px-4 py-1.5 rounded-full text-xs font-bold transition cursor-pointer ${
                 statusFilter === tab.id
-                  ? "bg-[#2196F3] text-white shadow-xs"
-                  : "text-[#666E61] hover:text-[#242921]"
+                  ? "bg-[#006194] text-white shadow-xs"
+                  : "text-[#64748B] hover:text-[#131B2E]"
               }`}
             >
               {tab.label}
@@ -178,217 +190,320 @@ export const SelfLoanTab: React.FC<SelfLoanTabProps> = ({
         <button
           type="button"
           onClick={() => setIsCreateOpen(true)}
-          className="px-4 py-2 bg-[#2196F3] hover:bg-[#1E88E5] text-white font-semibold text-xs rounded-xl transition flex items-center gap-1.5 shadow-xs cursor-pointer"
+          className="px-5 py-2.5 bg-gradient-to-r from-[#006194] to-[#0284C7] hover:brightness-110 text-white font-bold text-xs rounded-full transition flex items-center gap-1.5 shadow-[0_8px_20px_-4px_rgba(2,132,199,0.35)] cursor-pointer"
         >
           <Plus className="w-4 h-4" />
           <span>Buat Self-Loan (Cairkan Aset)</span>
         </button>
       </div>
 
-      {/* 3. LOANS LIST */}
-      {filteredLoans.length === 0 ? (
-        <div className="bg-[#FFFFFF] border border-dashed border-[#EEEEEE] rounded-3xl p-10 text-center space-y-2 shadow-xs">
-          <div className="w-12 h-12 rounded-2xl bg-[#E3F2FD] text-[#2196F3] mx-auto flex items-center justify-center">
-            <HandCoins className="w-6 h-6" />
-          </div>
-          <h4 className="text-sm font-bold text-[#242921]">Belum Ada Self-Loan</h4>
-          <p className="text-xs text-[#666E61] max-w-md mx-auto leading-relaxed">
-            Saat butuh dana mendadak, cairkan aset non-eksternalmu di sini agar tercatat sebagai
-            utang ke diri sendiri dan bisa dicicil balik hingga lunas.
-          </p>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {filteredLoans.map((loan) => {
-            const pct =
-              loan.principal_amount > 0
-                ? Math.min(100, Math.round((loan.paid_amount / loan.principal_amount) * 100))
-                : 0;
-            const isPaid = loan.status === "PAID" || loan.remaining_amount <= 0;
-            const loanPayments = selfLoanPayments.filter((p) => p.loan_id === loan.id);
-            const isExpanded = Boolean(expandedLoanIds[loan.id]);
+      {/* 3. MAIN 2-COLUMN LAYOUT */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        {/* LEFT (8 cols): LOANS LIST + EDUCATIONAL CARD */}
+        <div className="lg:col-span-8 space-y-5">
+          {filteredLoans.length === 0 ? (
+            <div className="neo-card rounded-3xl p-10 text-center space-y-2 border-dashed">
+              <div className="w-12 h-12 rounded-2xl bg-[#E0F2FE] text-[#0284C7] mx-auto flex items-center justify-center">
+                <HandCoins className="w-6 h-6" />
+              </div>
+              <h4 className="text-sm font-extrabold text-[#131B2E]">Belum Ada Self-Loan</h4>
+              <p className="text-xs text-[#64748B] max-w-md mx-auto leading-relaxed">
+                Saat butuh dana mendadak, cairkan aset non-eksternalmu di sini agar tercatat sebagai
+                utang ke diri sendiri dan bisa dicicil balik hingga lunas.
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {filteredLoans.map((loan) => {
+                const pct =
+                  loan.principal_amount > 0
+                    ? Math.min(100, Math.round((loan.paid_amount / loan.principal_amount) * 100))
+                    : 0;
+                const isPaid = loan.status === "PAID" || loan.remaining_amount <= 0;
+                const loanPayments = selfLoanPayments.filter((p) => p.loan_id === loan.id);
+                const isExpanded = Boolean(expandedLoanIds[loan.id]);
 
-            return (
-              <div
-                key={loan.id}
-                className="bg-[#FFFFFF] border border-[#EEEEEE] rounded-3xl p-5 shadow-xs space-y-4 flex flex-col justify-between"
-              >
-                <div className="space-y-3">
-                  {/* Top row */}
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <h4 className="text-sm font-bold text-[#242921]">{loan.title}</h4>
-                        <span
-                          className={`text-[10px] px-2 py-0.5 rounded-full font-bold inline-flex items-center gap-1 ${
-                            isPaid
-                              ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                              : "bg-amber-50 text-amber-800 border border-amber-200"
-                          }`}
-                        >
-                          {isPaid ? (
-                            <CheckCircle2 className="w-3 h-3" />
-                          ) : (
-                            <Clock className="w-3 h-3" />
-                          )}
-                          <span>{isPaid ? "LUNAS" : "AKTIF"}</span>
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-2 flex-wrap text-[11px] text-[#666E61]">
-                        <span className="bg-[#E3F2FD]/60 text-[#1565C0] px-2 py-0.5 rounded-md font-semibold">
-                          Sumber: {loan.asset_name}
-                        </span>
-                        <span className="inline-flex items-center gap-1 font-medium">
-                          <Landmark className="w-3 h-3 text-[#2196F3]" />
-                          Cair ke {loan.target_bank}
-                        </span>
-                        <span>• {loan.loan_date}</span>
-                        {loan.due_date && (
-                          <span className="text-amber-700 font-medium">
-                            • Target: {loan.due_date}
+                return (
+                  <div key={loan.id} className="neo-card rounded-3xl p-6 space-y-4">
+                    {/* Top row */}
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-2xl bg-[#E0F2FE] text-[#0284C7] flex items-center justify-center shrink-0">
+                          <Landmark className="w-5 h-5" />
+                        </div>
+                        <div>
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <h4 className="text-base font-extrabold text-[#131B2E]">{loan.title}</h4>
+                            <span
+                              className={`text-[10px] px-2.5 py-0.5 rounded-full font-bold inline-flex items-center gap-1 ${
+                                isPaid
+                                  ? "bg-[#6CF8BB]/60 text-[#005236]"
+                                  : "bg-[#6CF8BB]/45 text-[#005236]"
+                              }`}
+                            >
+                              {isPaid ? (
+                                <CheckCircle2 className="w-3 h-3" />
+                              ) : (
+                                <Clock className="w-3 h-3" />
+                              )}
+                              <span>{isPaid ? "Lunas" : "Aktif"}</span>
+                            </span>
+                          </div>
+                          <span className="text-[11px] text-[#64748B] font-inter block mt-0.5">
+                            ID: {loan.id}
                           </span>
-                        )}
+                        </div>
                       </div>
+
+                      {isPaid && (
+                        <button
+                          type="button"
+                          onClick={() => setPendingDeleteLoan(loan)}
+                          className="p-2 rounded-full text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer shrink-0"
+                          title="Hapus riwayat pinjaman lunas"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      )}
                     </div>
 
-                    {isPaid && (
-                      <button
-                        type="button"
-                        onClick={() => setPendingDeleteLoan(loan)}
-                        className="p-1.5 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer shrink-0"
-                        title="Hapus riwayat pinjaman lunas"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    )}
-                  </div>
+                    {/* Source & Target Pill Bar */}
+                    <div className="bg-[#F2F5FF] rounded-2xl px-4 py-2.5 flex items-center gap-2 flex-wrap text-xs">
+                      <span className="font-bold text-[#006194]">Sumber: {loan.asset_name}</span>
+                      <span className="text-[#94A3B8]">→</span>
+                      <span className="font-bold text-[#006C49] inline-flex items-center gap-1">
+                        <Landmark className="w-3.5 h-3.5" />
+                        Cair ke Rekening {loan.target_bank}
+                      </span>
+                      <span className="text-[#94A3B8]">•</span>
+                      <span className="text-[#475569] font-medium">{loan.loan_date}</span>
+                      {loan.due_date && (
+                        <span className="text-amber-700 font-semibold">
+                          • Target: {loan.due_date}
+                        </span>
+                      )}
+                    </div>
 
-                  {/* Numbers & Progress */}
-                  <div className="bg-[#F8FAFC] border border-[#EEEEEE] rounded-2xl p-3.5 space-y-2.5">
-                    <div className="grid grid-cols-3 gap-2 text-xs">
-                      <div>
-                        <span className="text-[10px] text-[#666E61] block">Pokok Pinjaman</span>
-                        <span className="font-bold text-[#242921]">
+                    {/* 3 Stat Boxes */}
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <div className="bg-[#F8FAFC] rounded-2xl p-3.5">
+                        <span className="text-[11px] text-[#64748B] block">Pokok Pinjaman</span>
+                        <span className="text-base font-extrabold text-[#131B2E] font-inter block mt-1">
                           {formatRupiah(loan.principal_amount)}
                         </span>
+                        <span className="text-[10px] text-[#94A3B8]">Dicairkan utuh</span>
                       </div>
-                      <div>
-                        <span className="text-[10px] text-[#666E61] block">Sudah Dibayar</span>
-                        <span className="font-bold text-emerald-700">
+                      <div className="bg-[#ECFDF5]/70 rounded-2xl p-3.5">
+                        <span className="text-[11px] text-[#64748B] block">Sudah Dibayar</span>
+                        <span className="text-base font-extrabold text-[#006C49] font-inter block mt-1">
                           {formatRupiah(loan.paid_amount)}
                         </span>
+                        <span className="text-[10px] text-[#006C49] font-semibold">
+                          {pct}% dari target
+                        </span>
                       </div>
-                      <div className="text-right">
-                        <span className="text-[10px] text-[#666E61] block">Sisa Utang</span>
+                      <div className="bg-[#F8FAFC] rounded-2xl p-3.5">
+                        <span className="text-[11px] text-[#64748B] block">Sisa Utang Pribadi</span>
                         <span
-                          className={`font-black ${
-                            isPaid ? "text-emerald-700" : "text-rose-600"
+                          className={`text-base font-extrabold font-inter block mt-1 ${
+                            isPaid ? "text-[#006C49]" : "text-[#131B2E]"
                           }`}
                         >
                           {formatRupiah(loan.remaining_amount)}
                         </span>
+                        <span className="text-[10px] text-[#94A3B8]">
+                          {isPaid ? "Lunas sepenuhnya" : "Menunggu cicilan"}
+                        </span>
                       </div>
                     </div>
 
-                    <div className="space-y-1">
-                      <div className="h-2 w-full bg-[#EEEEEE] rounded-full overflow-hidden">
+                    {/* Progress Bar */}
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between text-xs font-semibold text-[#475569]">
+                        <span>Progress Pengembalian Mandiri</span>
+                        <span className="text-[#131B2E] font-bold">{pct}% Selesai</span>
+                      </div>
+                      <div className="h-2.5 w-full bg-[#E2E8F0] rounded-full overflow-hidden">
                         <div
                           className={`h-full transition-all duration-300 rounded-full ${
-                            isPaid ? "bg-emerald-500" : "bg-[#2196F3]"
+                            isPaid ? "bg-[#10B981]" : "bg-[#006C49]"
                           }`}
-                          style={{ width: `${pct}%` }}
+                          style={{ width: `${Math.max(pct, 2)}%` }}
                         />
                       </div>
-                      <div className="flex items-center justify-between text-[10px] text-[#666E61] font-medium">
-                        <span>Progress Pengembalian: {pct}%</span>
-                        {loan.disbursed_units !== undefined && loan.disbursed_units > 0 && (
-                          <span className="text-amber-800">
-                            Emas: -{loan.disbursed_units} gr | Kembali: +
-                            {loan.returned_units ?? 0} gr
-                          </span>
+                      {loan.disbursed_units !== undefined && loan.disbursed_units > 0 && (
+                        <span className="text-[11px] text-amber-800 font-medium block">
+                          Emas: -{loan.disbursed_units} gr | Kembali: +{loan.returned_units ?? 0} gr
+                        </span>
+                      )}
+                    </div>
+
+                    {loan.notes && (
+                      <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-2xl p-3.5 text-xs text-[#475569]">
+                        <span className="font-bold text-[#131B2E] block mb-0.5">
+                          Catatan Penggunaan:
+                        </span>
+                        <span className="italic">&ldquo;{loan.notes}&rdquo;</span>
+                      </div>
+                    )}
+
+                    {/* Footer Actions */}
+                    <div className="pt-2 border-t border-[#E2E8F0] space-y-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <button
+                          type="button"
+                          onClick={() => toggleHistory(loan.id)}
+                          className="text-xs font-bold text-[#475569] hover:text-[#131B2E] inline-flex items-center gap-1 cursor-pointer"
+                        >
+                          {isExpanded ? (
+                            <ChevronUp className="w-4 h-4" />
+                          ) : (
+                            <ChevronDown className="w-4 h-4" />
+                          )}
+                          <span>Riwayat Cicilan ({loanPayments.length} Kali Pembayaran)</span>
+                        </button>
+
+                        {!isPaid && (
+                          <button
+                            type="button"
+                            onClick={() => setRepayTargetLoan(loan)}
+                            className="px-4 py-2 bg-[#006C49] hover:bg-[#005236] text-white font-bold text-xs rounded-full transition shadow-xs cursor-pointer"
+                          >
+                            Bayar / Cicil Pinjaman
+                          </button>
                         )}
                       </div>
-                    </div>
-                  </div>
 
-                  {loan.notes && (
-                    <p className="text-[11px] text-[#666E61] italic">Catatan: {loan.notes}</p>
-                  )}
-                </div>
-
-                {/* Footer Actions */}
-                <div className="pt-2 border-t border-[#EEEEEE] space-y-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <button
-                      type="button"
-                      onClick={() => toggleHistory(loan.id)}
-                      className="text-xs font-semibold text-[#666E61] hover:text-[#242921] inline-flex items-center gap-1 cursor-pointer"
-                    >
-                      <span>Riwayat Cicilan ({loanPayments.length})</span>
-                      {isExpanded ? (
-                        <ChevronUp className="w-3.5 h-3.5" />
-                      ) : (
-                        <ChevronDown className="w-3.5 h-3.5" />
-                      )}
-                    </button>
-
-                    {!isPaid && (
-                      <button
-                        type="button"
-                        onClick={() => setRepayTargetLoan(loan)}
-                        className="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs rounded-xl transition shadow-xs cursor-pointer"
-                      >
-                        Bayar / Cicil
-                      </button>
-                    )}
-                  </div>
-
-                  {isExpanded && (
-                    <div className="space-y-1.5 pt-1">
-                      {loanPayments.length === 0 ? (
-                        <p className="text-[11px] text-[#666E61] italic">
-                          Belum ada pembayaran cicilan tercatat.
-                        </p>
-                      ) : (
-                        loanPayments.map((pay) => (
-                          <div
-                            key={pay.id}
-                            className="flex items-center justify-between text-[11px] bg-[#F8FAFC] border border-[#EEEEEE] rounded-xl px-3 py-2"
-                          >
-                            <div>
-                              <span className="font-semibold text-[#242921]">
-                                {pay.payment_date}
-                              </span>
-                              <span className="text-[#666E61] ml-1.5">
-                                • via {pay.source_bank}
-                              </span>
-                              {pay.notes && (
-                                <span className="text-[#666E61] block text-[10px]">
-                                  {pay.notes}
-                                </span>
-                              )}
-                            </div>
-                            <div className="text-right">
-                              <span className="font-bold text-emerald-700 block">
-                                +{formatRupiah(pay.amount)}
-                              </span>
-                              {pay.units_restored !== undefined && pay.units_restored > 0 && (
-                                <span className="text-[10px] text-amber-800">
-                                  +{pay.units_restored} gr
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                        ))
+                      {isExpanded && (
+                        <div className="space-y-1.5 pt-1">
+                          {loanPayments.length === 0 ? (
+                            <p className="text-xs text-[#64748B] italic">
+                              Belum ada pembayaran cicilan tercatat.
+                            </p>
+                          ) : (
+                            loanPayments.map((pay) => (
+                              <div
+                                key={pay.id}
+                                className="flex items-center justify-between text-xs bg-[#F8FAFC] border border-[#E2E8F0] rounded-2xl px-3.5 py-2.5"
+                              >
+                                <div>
+                                  <span className="font-bold text-[#131B2E]">
+                                    {pay.payment_date}
+                                  </span>
+                                  <span className="text-[#64748B] ml-1.5">
+                                    • via {pay.source_bank}
+                                  </span>
+                                  {pay.notes && (
+                                    <span className="text-[#64748B] block text-[11px]">
+                                      {pay.notes}
+                                    </span>
+                                  )}
+                                </div>
+                                <div className="text-right">
+                                  <span className="font-extrabold text-[#006C49] block font-inter">
+                                    +{formatRupiah(pay.amount)}
+                                  </span>
+                                  {pay.units_restored !== undefined && pay.units_restored > 0 && (
+                                    <span className="text-[10px] text-amber-800">
+                                      +{pay.units_restored} gr
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+                            ))
+                          )}
+                        </div>
                       )}
                     </div>
-                  )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Educational Card */}
+          <div className="neo-card rounded-3xl p-5 flex items-start gap-4">
+            <div className="w-11 h-11 rounded-2xl bg-[#6CF8BB]/45 text-[#005236] flex items-center justify-center shrink-0 text-lg">
+              🛡️
+            </div>
+            <div>
+              <h4 className="text-sm font-extrabold text-[#131B2E]">
+                Mengapa Self-Loan Lebih Bijak?
+              </h4>
+              <p className="text-xs text-[#475569] mt-1 leading-relaxed">
+                Menjadikan aset sendiri sebagai sumber talangan darurat menghindarkanmu dari
+                perangkap bunga kredit konsumtif atau pinjaman online. Kuncinya adalah{" "}
+                <strong>komitmen pencatatan</strong> agar nilai portofolio investasimu pulih
+                seiring berjalannya waktu.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* RIGHT (4 cols): TIPS SEHAT + DONUT PROGRESS */}
+        <div className="lg:col-span-4 space-y-5">
+          <div className="neo-card rounded-3xl p-5 space-y-4">
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] font-bold uppercase tracking-wider bg-[#6CF8BB]/50 text-[#005236] px-2.5 py-0.5 rounded-full">
+                Tips Sehat
+              </span>
+              <span className="text-base">🦊</span>
+            </div>
+            <div>
+              <h4 className="text-base font-extrabold text-[#131B2E]">
+                Zero Anxiety, Full Integrity
+              </h4>
+              <p className="text-xs text-[#475569] mt-1.5 leading-relaxed">
+                Self-loan melindungi kamu dari bunga pinjol tinggi. Perlakukan pinjaman ke diri
+                sendiri dengan komitmen yang sama! 💪
+              </p>
+            </div>
+
+            <div className="bg-[#F8FAFC] rounded-2xl p-5 flex flex-col items-center space-y-4">
+              <div className="relative w-28 h-28 flex items-center justify-center">
+                <svg className="w-28 h-28 -rotate-90" viewBox="0 0 100 100">
+                  <circle
+                    cx="50"
+                    cy="50"
+                    r="40"
+                    fill="none"
+                    stroke="#006194"
+                    strokeWidth="10"
+                  />
+                  <circle
+                    cx="50"
+                    cy="50"
+                    r="40"
+                    fill="none"
+                    stroke="#10B981"
+                    strokeWidth="10"
+                    strokeDasharray={ringCircumference}
+                    strokeDashoffset={ringDashOffset}
+                    strokeLinecap="round"
+                  />
+                </svg>
+                <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+                  <span className="text-base font-extrabold text-[#131B2E] font-inter">
+                    {remainingPct}%
+                  </span>
+                  <span className="text-[10px] text-[#64748B] font-semibold">Sisa Pokok</span>
                 </div>
               </div>
-            );
-          })}
+
+              <div className="flex items-center justify-center gap-4 text-[11px] font-semibold text-[#475569]">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-2 h-2 rounded-full bg-[#006194]" />
+                  Terpakai {formatRupiah(summary.activeRemaining)}
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-2 h-2 rounded-full bg-[#10B981]" />
+                  Lunas {formatRupiah(summary.totalPaid)}
+                </span>
+              </div>
+            </div>
+          </div>
         </div>
-      )}
+      </div>
 
       {/* Modals */}
       <CreateSelfLoanModal

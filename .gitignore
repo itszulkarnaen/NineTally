@@ -40,3 +40,7 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 node_modules
+
+# local design & docs
+/stitch_fresh_playful_ui_redesign/
+/docs/

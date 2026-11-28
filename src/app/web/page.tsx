@@ -51,7 +51,7 @@ export default function WebPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#E3F2FD] flex text-[#242921]">
+    <div className="min-h-screen bg-[#F0F7FD] flex text-[#131B2E]">
       {/* 1. SIDEBAR NAVIGATION */}
       <WebSidebar
         activeTab={activeTab}

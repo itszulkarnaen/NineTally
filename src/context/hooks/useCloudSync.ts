@@ -123,6 +123,84 @@ function mapRemoteSelfLoanPayments(rows: Record<string, unknown>[]): SelfLoanPay
   }));
 }
 
+async function syncSelfLoansWithCloud(
+  loansRes: { data: unknown[] | null; error: unknown },
+  loanPayRes: { data: unknown[] | null; error: unknown },
+  setSelfLoans: React.Dispatch<React.SetStateAction<SelfLoan[]>>,
+  setSelfLoanPayments: React.Dispatch<React.SetStateAction<SelfLoanPayment[]>>
+) {
+  if (!loansRes.error && loansRes.data) {
+    if (loansRes.data.length > 0) {
+      setSelfLoans(mapRemoteSelfLoans(loansRes.data as Record<string, unknown>[]));
+      if (!loanPayRes.error && loanPayRes.data) {
+        setSelfLoanPayments(mapRemoteSelfLoanPayments(loanPayRes.data as Record<string, unknown>[]));
+      }
+      return;
+    }
+
+    // Cloud table exists but is empty: backfill any local-only loans from localStorage
+    try {
+      const rawLoans = localStorage.getItem("scf_self_loans");
+      const localLoans: SelfLoan[] = rawLoans ? JSON.parse(rawLoans) : [];
+      if (localLoans.length > 0) {
+        const loanRows = localLoans.map((l) => ({
+          id: l.id,
+          asset_id: l.asset_id || null,
+          asset_name: l.asset_name,
+          title: l.title,
+          principal_amount: l.principal_amount,
+          paid_amount: l.paid_amount,
+          remaining_amount: l.remaining_amount,
+          disbursed_units: l.disbursed_units ?? null,
+          returned_units: l.returned_units ?? null,
+          target_bank: l.target_bank,
+          status: l.status,
+          loan_date: l.loan_date,
+          due_date: l.due_date || null,
+          notes: l.notes || null,
+          created_at: l.created_at || new Date().toISOString(),
+        }));
+        const { error: upsertLoanErr } = await supabase
+          .from("self_loans")
+          .upsert(loanRows, { onConflict: "id" });
+
+        if (!upsertLoanErr) {
+          setSelfLoans(localLoans);
+          const rawPayments = localStorage.getItem("scf_self_loan_payments");
+          const localPayments: SelfLoanPayment[] = rawPayments ? JSON.parse(rawPayments) : [];
+          if (localPayments.length > 0 && !loanPayRes.error && loanPayRes.data?.length === 0) {
+            const paymentRows = localPayments.map((p) => ({
+              id: p.id,
+              loan_id: p.loan_id,
+              amount: p.amount,
+              units_restored: p.units_restored ?? null,
+              source_bank: p.source_bank,
+              payment_date: p.payment_date,
+              notes: p.notes || null,
+              created_at: p.created_at || new Date().toISOString(),
+            }));
+            await supabase.from("self_loan_payments").upsert(paymentRows, { onConflict: "id" });
+            setSelfLoanPayments(localPayments);
+          }
+        }
+        return;
+      }
+    } catch (e) {
+      console.warn("Failed to backfill local self-loans to cloud:", e);
+    }
+
+    setSelfLoans([]);
+    if (!loanPayRes.error && loanPayRes.data) {
+      setSelfLoanPayments(mapRemoteSelfLoanPayments(loanPayRes.data as Record<string, unknown>[]));
+    }
+    return;
+  }
+
+  if (!loanPayRes.error && loanPayRes.data) {
+    setSelfLoanPayments(mapRemoteSelfLoanPayments(loanPayRes.data as Record<string, unknown>[]));
+  }
+}
+
 interface UseCloudSyncOptions {
   assets: Asset[];
   setAssets: React.Dispatch<React.SetStateAction<Asset[]>>;
@@ -351,12 +429,7 @@ export function useCloudSync({
 
           if (!isMounted) return;
 
-          if (!loansRes.error && loansRes.data) {
-            setSelfLoans(mapRemoteSelfLoans(loansRes.data as Record<string, unknown>[]));
-          }
-          if (!loanPayRes.error && loanPayRes.data) {
-            setSelfLoanPayments(mapRemoteSelfLoanPayments(loanPayRes.data as Record<string, unknown>[]));
-          }
+          await syncSelfLoansWithCloud(loansRes, loanPayRes, setSelfLoans, setSelfLoanPayments);
 
           if (payrollRes.data) {
             const p = payrollRes.data;
@@ -862,12 +935,7 @@ export function useCloudSync({
         supabase.from("self_loan_payments").select("*").order("created_at", { ascending: false }),
       ]);
 
-      if (!loansRes.error && loansRes.data) {
-        setSelfLoans(mapRemoteSelfLoans(loansRes.data as Record<string, unknown>[]));
-      }
-      if (!loanPayRes.error && loanPayRes.data) {
-        setSelfLoanPayments(mapRemoteSelfLoanPayments(loanPayRes.data as Record<string, unknown>[]));
-      }
+      await syncSelfLoansWithCloud(loansRes, loanPayRes, setSelfLoans, setSelfLoanPayments);
 
       if (payrollRes.data) {
         const p = payrollRes.data;
