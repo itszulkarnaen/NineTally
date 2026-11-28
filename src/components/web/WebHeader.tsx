@@ -22,16 +22,6 @@ const TAB_TITLES: Record<NavTab, string> = {
   assets: "Master Data: Assets Portfolio",
 };
 
-const TAB_BADGES: Record<NavTab, string> = {
-  budget: "Zero-Based Ready",
-  realization: "Live Sync",
-  "bank-balance": "REAL-TIME",
-  "self-loan": "0% Bunga",
-  "cashflow-items": "Catalog",
-  categories: "Labels",
-  assets: "Portfolio",
-};
-
 const TAB_DESCRIPTIONS: Record<NavTab, string> = {
   budget: "Susun alokasi cashflow items bulanan. Item yang di-drag otomatis menggunakan nominal bulan lalu.",
   realization: "Pantau mutasi riil berjalan dan checklist pembayaran. Nilai tersinkronisasi otomatis dengan Mobile PWA.",
@@ -57,10 +47,6 @@ export const WebHeader: React.FC<WebHeaderProps> = ({
             <h2 className="text-2xl font-extrabold tracking-tight text-[#131B2E] truncate">
               {TAB_TITLES[activeTab]}
             </h2>
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#6CF8BB]/45 text-[#005236] shrink-0">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#10B981]" />
-              {TAB_BADGES[activeTab]}
-            </span>
           </div>
 
           {/* MonthPicker aligned right inline with title */}

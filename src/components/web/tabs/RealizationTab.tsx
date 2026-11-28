@@ -892,6 +892,7 @@ export const RealizationTab: React.FC = () => {
           )}
           transactions={transactions}
           selectedMonth={selectedMonth}
+          monthlyIncome={totalModalIncome}
         />
       )}
     </div>

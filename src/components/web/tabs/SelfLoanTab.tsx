@@ -421,41 +421,17 @@ export const SelfLoanTab: React.FC<SelfLoanTabProps> = ({
             </div>
           )}
 
-          {/* Educational Card */}
-          <div className="neo-card rounded-3xl p-5 flex items-start gap-4">
-            <div className="w-11 h-11 rounded-2xl bg-[#6CF8BB]/45 text-[#005236] flex items-center justify-center shrink-0 text-lg">
-              🛡️
-            </div>
-            <div>
-              <h4 className="text-sm font-extrabold text-[#131B2E]">
-                Mengapa Self-Loan Lebih Bijak?
-              </h4>
-              <p className="text-xs text-[#475569] mt-1 leading-relaxed">
-                Menjadikan aset sendiri sebagai sumber talangan darurat menghindarkanmu dari
-                perangkap bunga kredit konsumtif atau pinjaman online. Kuncinya adalah{" "}
-                <strong>komitmen pencatatan</strong> agar nilai portofolio investasimu pulih
-                seiring berjalannya waktu.
-              </p>
-            </div>
-          </div>
         </div>
 
         {/* RIGHT (4 cols): TIPS SEHAT + DONUT PROGRESS */}
         <div className="lg:col-span-4 space-y-5">
           <div className="neo-card rounded-3xl p-5 space-y-4">
-            <div className="flex items-center justify-between">
-              <span className="text-[10px] font-bold uppercase tracking-wider bg-[#6CF8BB]/50 text-[#005236] px-2.5 py-0.5 rounded-full">
-                Tips Sehat
-              </span>
-              <span className="text-base">🦊</span>
-            </div>
             <div>
               <h4 className="text-base font-extrabold text-[#131B2E]">
-                Zero Anxiety, Full Integrity
+                Track Pinjaman
               </h4>
               <p className="text-xs text-[#475569] mt-1.5 leading-relaxed">
-                Self-loan melindungi kamu dari bunga pinjol tinggi. Perlakukan pinjaman ke diri
-                sendiri dengan komitmen yang sama! 💪
+                Total Pinjaman Aktif
               </p>
             </div>
 

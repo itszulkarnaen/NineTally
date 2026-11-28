@@ -10,6 +10,9 @@ import {
   SelfLoan,
   SelfLoanPayment,
   SelfLoanTargetBank,
+  Wallet,
+  WalletGroup,
+  WalletTransfer,
 } from "@/types";
 
 export interface MonthPeriodData {
@@ -38,6 +41,8 @@ export interface AppContextType {
   transactions: CashflowTransaction[];
   selfLoans: SelfLoan[];
   selfLoanPayments: SelfLoanPayment[];
+  wallets: Wallet[];
+  walletTransfers: WalletTransfer[];
 
   // Cloud Sync & Realtime Status
   cloudSyncStatus: CloudSyncStatus;
@@ -119,4 +124,20 @@ export interface AppContextType {
     notes?: string;
   }) => Promise<{ success: boolean; message?: string }>;
   deleteSelfLoan: (id: string) => Promise<{ success: boolean; message?: string }>;
+
+  // Actions: Multi-Wallet & Transfers
+  updateWalletBalance: (walletId: string, newBalance: number) => Promise<{ success: boolean; message?: string }>;
+  createWallet: (input: {
+    name: string;
+    wallet_group: WalletGroup;
+    balance?: number;
+    is_operational?: boolean;
+  }) => Promise<{ success: boolean; message?: string }>;
+  transferBetweenWallets: (input: {
+    from_wallet_id: string;
+    to_wallet_id: string;
+    amount: number;
+    transfer_date: string;
+    notes?: string;
+  }) => Promise<{ success: boolean; message?: string }>;
 }

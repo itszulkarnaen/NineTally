@@ -36,6 +36,7 @@ interface UseTransactionsOptions {
   periodsMap: Record<string, MonthPeriodData>;
   setPeriodsMap: React.Dispatch<React.SetStateAction<Record<string, MonthPeriodData>>>;
   currentMonthData: MonthPeriodData;
+  applyWalletDelta?: (walletId: string, delta: number) => void;
   broadcastSync: (payload: any) => void;
 }
 
@@ -46,6 +47,7 @@ export function useTransactions({
   periodsMap,
   setPeriodsMap,
   currentMonthData,
+  applyWalletDelta,
   broadcastSync,
 }: UseTransactionsOptions) {
   const [transactions, setTransactions] = useState<CashflowTransaction[]>(initialTransactions);
@@ -83,12 +85,16 @@ export function useTransactions({
       }
     }
 
-    // Auto-sync bank balance: Deduct expense, or add income
+    // Auto-sync wallet & bank balance: Deduct expense, or add income
+    const walletId = tx.wallet_id || "w-bca";
     const currentPeriod = periodsMap[tx.period_id] || currentMonthData;
     const currentBca = currentPeriod.real_bca_balance || 0;
     const isIncome = unit?.unit_type === "INCOME";
     const delta = isIncome ? tx.amount : -tx.amount;
-    const newBcaBalance = currentBca + delta;
+    const newBcaBalance = walletId === "w-bca" ? currentBca + delta : currentBca;
+    if (applyWalletDelta) {
+      applyWalletDelta(walletId, delta);
+    }
 
     const targetBudgetItem = currentPeriod.items.find((i) => i.cashflow_unit_id === tx.cashflow_unit_id);
     const wasAlreadyRealized = targetBudgetItem?.is_realized ?? false;
@@ -132,6 +138,8 @@ export function useTransactions({
           amount: newTx.amount,
           date: newTx.date,
           notes: newTx.notes || null,
+          tag: newTx.tag || null,
+          wallet_id: walletId,
         })
         .then(({ error }) => {
           if (error) console.error("Supabase insert tx error:", error.message);
@@ -200,12 +208,16 @@ export function useTransactions({
       }
     }
 
-    // Refund / restore bank balance on delete transaction
+    // Refund / restore wallet & bank balance on delete transaction
+    const walletId = targetTx.wallet_id || "w-bca";
     const currentPeriod = periodsMap[targetTx.period_id] || currentMonthData;
     const currentBca = currentPeriod.real_bca_balance || 0;
     const isIncome = unit?.unit_type === "INCOME";
     const refundDelta = isIncome ? -targetTx.amount : targetTx.amount;
-    const newBcaBalance = currentBca + refundDelta;
+    const newBcaBalance = walletId === "w-bca" ? currentBca + refundDelta : currentBca;
+    if (applyWalletDelta) {
+      applyWalletDelta(walletId, refundDelta);
+    }
 
     const targetBudgetItem = currentPeriod.items.find((i) => i.cashflow_unit_id === targetTx.cashflow_unit_id);
     const isTargetItemRealized =
@@ -306,9 +318,23 @@ export function useTransactions({
     const revertOldDelta = oldIsIncome ? -oldTx.amount : oldTx.amount;
     const applyNewDelta = newIsIncome ? updatedTx.amount : -updatedTx.amount;
 
+    const oldWalletId = oldTx.wallet_id || "w-bca";
+    const newWalletId = updatedTx.wallet_id || "w-bca";
+    if (applyWalletDelta) {
+      if (oldWalletId === newWalletId) {
+        applyWalletDelta(newWalletId, revertOldDelta + applyNewDelta);
+      } else {
+        applyWalletDelta(oldWalletId, revertOldDelta);
+        applyWalletDelta(newWalletId, applyNewDelta);
+      }
+    }
+
     const currentPeriod = periodsMap[updatedTx.period_id] || currentMonthData;
     const currentBca = currentPeriod.real_bca_balance || 0;
-    const newBcaBalance = currentBca + revertOldDelta + applyNewDelta;
+    const bcaDelta =
+      (oldWalletId === "w-bca" ? revertOldDelta : 0) +
+      (newWalletId === "w-bca" ? applyNewDelta : 0);
+    const newBcaBalance = currentBca + bcaDelta;
 
     // 2. Asset Sync (if old was ASSET or new is ASSET)
     let linkedAssetUpdate: ({ id: string } & Partial<Asset>) | undefined;
@@ -402,6 +428,8 @@ export function useTransactions({
           amount: updatedTx.amount,
           date: updatedTx.date,
           notes: updatedTx.notes || null,
+          tag: updatedTx.tag || null,
+          wallet_id: newWalletId,
         })
         .eq("id", txId)
         .then(({ error }) => {

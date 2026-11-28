@@ -62,8 +62,8 @@ export default function WebPage() {
       />
 
       {/* 2. MAIN CONTENT AREA */}
-      <main className="flex-1 p-8 overflow-y-auto max-h-screen">
-        <div className="max-w-6xl mx-auto space-y-6">
+      <main className="flex-1 p-6 xl:p-8 overflow-y-auto max-h-screen">
+        <div className="max-w-[1600px] mx-auto space-y-5">
           <WebHeader
             activeTab={activeTab}
             selectedMonth={selectedMonth}

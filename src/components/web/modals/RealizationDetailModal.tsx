@@ -24,6 +24,7 @@ interface RealizationDetailModalProps {
   category?: CashflowCategory;
   transactions: CashflowTransaction[];
   selectedMonth: string;
+  monthlyIncome?: number;
 }
 
 // Format Indonesian Date (e.g. "Rab, 4 Nov 2026")
@@ -101,6 +102,7 @@ export const RealizationDetailModal: React.FC<RealizationDetailModalProps> = ({
   category,
   transactions,
   selectedMonth,
+  monthlyIncome = 0,
 }) => {
   const dialogRef = useRef<HTMLDialogElement | null>(null);
 
@@ -269,7 +271,16 @@ export const RealizationDetailModal: React.FC<RealizationDetailModalProps> = ({
   const currentRealization = item.realization_amount ?? item.projection_amount ?? 0;
   const budget = item.budget_amount;
   const diff = currentRealization - budget;
-  const progressPct = budget > 0 ? Math.min(Math.round((currentRealization / budget) * 100), 999) : 0;
+  const isZeroBudgetWithSpend = budget === 0 && currentRealization > 0;
+  const progressPct =
+    budget > 0
+      ? Math.min(Math.round((currentRealization / budget) * 100), 999)
+      : isZeroBudgetWithSpend
+      ? monthlyIncome > 0
+        ? Number(((currentRealization / monthlyIncome) * 100).toFixed(1))
+        : 100
+      : 0;
+  const barWidth = isZeroBudgetWithSpend ? 100 : Math.min(progressPct, 100);
 
   // Finance Status Calculation
   const isOverbudget = (budget > 0 && currentRealization > budget) || (budget === 0 && currentRealization > 0);
@@ -391,9 +402,13 @@ export const RealizationDetailModal: React.FC<RealizationDetailModalProps> = ({
           {/* Realization Progress Bar */}
           <div className="space-y-1">
             <div className="flex items-center justify-between text-[11px]">
-              <span className="text-[#666E61] font-medium">Progress Pengeluaran</span>
+              <span className="text-[#666E61] font-medium">
+                {isZeroBudgetWithSpend && monthlyIncome > 0
+                  ? "Porsi Pengeluaran dari Income"
+                  : "Progress Pengeluaran"}
+              </span>
               <span className={`font-bold ${isOverbudget ? "text-rose-600" : "text-[#2196F3]"}`}>
-                {progressPct}%
+                {progressPct}%{isZeroBudgetWithSpend && monthlyIncome > 0 ? " dari Income" : ""}
               </span>
             </div>
             <div className="w-full bg-[#EEEEEE] h-1.5 rounded-full overflow-hidden">
@@ -401,7 +416,7 @@ export const RealizationDetailModal: React.FC<RealizationDetailModalProps> = ({
                 className={`h-full rounded-full transition-all duration-300 ${
                   isOverbudget ? "bg-rose-500" : "bg-[#2196F3]"
                 }`}
-                style={{ width: `${Math.min(progressPct, 100)}%` }}
+                style={{ width: `${barWidth}%` }}
               />
             </div>
           </div>
@@ -421,6 +436,44 @@ export const RealizationDetailModal: React.FC<RealizationDetailModalProps> = ({
             </div>
           )}
         </div>
+
+        {/* Tag Grouping Breakdown (for Belanja, Akomodasi, etc.) */}
+        {(() => {
+          const taggedTx = itemTransactions.filter((t) => Boolean(t.tag));
+          if (taggedTx.length === 0) return null;
+          const groupMap: Record<string, { tag: string; total: number; count: number }> = {};
+          itemTransactions.forEach((t) => {
+            const key = t.tag || "Tanpa Tag";
+            if (!groupMap[key]) groupMap[key] = { tag: key, total: 0, count: 0 };
+            groupMap[key].total += t.amount;
+            groupMap[key].count += 1;
+          });
+          const groups = Object.values(groupMap).sort((a, b) => b.total - a.total);
+          return (
+            <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-2xl p-3.5 space-y-2">
+              <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[#64748B]">
+                <Tag className="w-3.5 h-3.5 text-[#10B981]" />
+                <span>Ringkasan per Tag / Grup</span>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {groups.map((g) => (
+                  <button
+                    key={g.tag}
+                    type="button"
+                    onClick={() => setTxSearch(g.tag === "Tanpa Tag" ? "" : g.tag)}
+                    className="px-3 py-1.5 rounded-xl bg-white border border-[#E2E8F0] hover:border-[#0284C7] text-xs flex items-center gap-2 transition cursor-pointer"
+                  >
+                    <span className="font-bold text-[#006C49]">#{g.tag}</span>
+                    <span className="text-[10px] text-[#64748B]">{g.count}x</span>
+                    <span className="font-extrabold text-[#131B2E] font-inter">
+                      {formatRupiah(g.total)}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          );
+        })()}
 
         {/* Transactions Table Section */}
         <div className="space-y-3">

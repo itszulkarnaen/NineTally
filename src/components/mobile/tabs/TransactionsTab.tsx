@@ -22,6 +22,7 @@ interface TransactionsTabProps {
   cashflowUnits: CashflowUnit[];
   monthTransactions: CashflowTransaction[];
   selectedMonth: string;
+  monthlyIncome?: number;
   onOpenTxModal: (preselectedUnitId?: string) => void;
   onEditTransaction: (tx: CashflowTransaction) => void;
   onDeleteTransaction: (id: string) => void;
@@ -32,6 +33,7 @@ export const TransactionsTab: React.FC<TransactionsTabProps> = ({
   cashflowUnits,
   monthTransactions,
   selectedMonth,
+  monthlyIncome = 0,
   onOpenTxModal,
   onEditTransaction,
   onDeleteTransaction,
@@ -224,7 +226,16 @@ export const TransactionsTab: React.FC<TransactionsTabProps> = ({
                 const itemTx = monthTransactions.filter((t) => t.cashflow_unit_id === item.cashflow_unit_id);
                 const spent = item.realization_amount ?? item.projection_amount ?? 0;
                 const budget = item.budget_amount;
-                const pct = budget > 0 ? Math.round((spent / budget) * 100) : 0;
+                const isZeroBudgetWithSpend = budget === 0 && spent > 0;
+                const pct =
+                  budget > 0
+                    ? Math.round((spent / budget) * 100)
+                    : isZeroBudgetWithSpend
+                    ? monthlyIncome > 0
+                      ? Number(((spent / monthlyIncome) * 100).toFixed(1))
+                      : 100
+                    : 0;
+                const barWidth = isZeroBudgetWithSpend ? 100 : Math.min(100, pct);
                 const isOver = spent > budget;
                 const isExpanded = Boolean(expandedItemIds[item.id]);
 
@@ -254,7 +265,7 @@ export const TransactionsTab: React.FC<TransactionsTabProps> = ({
                       </div>
 
                       {/* 2. Progres Bar */}
-                      <div className="flex items-center gap-2 shrink-0 w-28 sm:w-36">
+                      <div className="flex items-center gap-2 shrink-0 w-32 sm:w-40">
                         <div className="flex-1 bg-[#EEEEEE] h-2 rounded-full overflow-hidden">
                           <div
                             className={`h-full rounded-full transition-all duration-300 ${
@@ -264,19 +275,20 @@ export const TransactionsTab: React.FC<TransactionsTabProps> = ({
                                 ? "bg-emerald-500"
                                 : "bg-[#2196F3]"
                             }`}
-                            style={{ width: `${Math.min(100, pct)}%` }}
+                            style={{ width: `${barWidth}%` }}
                           />
                         </div>
                         <span
-                          className={`text-[10px] font-bold w-7 text-right shrink-0 ${
+                          className={`text-[10px] font-bold min-w-8 text-right shrink-0 ${
                             isOver
                               ? "text-rose-600"
                               : item.is_realized
                               ? "text-emerald-600"
                               : "text-[#666E61]"
                           }`}
+                          title={isZeroBudgetWithSpend && monthlyIncome > 0 ? "% dari Income bulan ini" : undefined}
                         >
-                          {pct}%
+                          {pct}%{isZeroBudgetWithSpend && monthlyIncome > 0 ? " inc" : ""}
                         </span>
                       </div>
 

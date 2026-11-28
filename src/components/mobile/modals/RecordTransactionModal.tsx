@@ -12,13 +12,15 @@ import {
   Check,
   CheckCircle2,
 } from "lucide-react";
-import { BudgetPeriodItem, CashflowUnit, CashflowTransaction } from "@/types";
+import { BudgetPeriodItem, CashflowUnit, CashflowTransaction, Wallet } from "@/types";
 
 interface RecordTransactionModalProps {
   isOpen: boolean;
   onClose: () => void;
   budgetItems: BudgetPeriodItem[];
   cashflowUnits: CashflowUnit[];
+  transactions?: CashflowTransaction[];
+  wallets?: Wallet[];
   preselectedUnitId?: string;
   defaultType?: "EXPENSE" | "INCOME";
   selectedMonth: string;
@@ -30,6 +32,8 @@ interface RecordTransactionModalProps {
       amount: number;
       date: string;
       notes?: string;
+      tag?: string;
+      wallet_id?: string;
     },
     options?: { markSettled?: boolean },
     editingTxId?: string
@@ -41,6 +45,8 @@ export const RecordTransactionModal: React.FC<RecordTransactionModalProps> = ({
   onClose,
   budgetItems,
   cashflowUnits,
+  transactions = [],
+  wallets = [],
   preselectedUnitId,
   defaultType = "EXPENSE",
   selectedMonth,
@@ -52,6 +58,9 @@ export const RecordTransactionModal: React.FC<RecordTransactionModalProps> = ({
   const [txUnitId, setTxUnitId] = useState<string>("");
   const [txUnitSearch, setTxUnitSearch] = useState<string>("");
   const [txNotes, setTxNotes] = useState<string>("");
+  const [txTag, setTxTag] = useState<string>("");
+  const [customTagInput, setCustomTagInput] = useState<string>("");
+  const [txWalletId, setTxWalletId] = useState<string>("w-bca");
   const [txDate, setTxDate] = useState<string>("");
   const [isSettled, setIsSettled] = useState<boolean>(false);
 
@@ -65,6 +74,9 @@ export const RecordTransactionModal: React.FC<RecordTransactionModalProps> = ({
       setTxNominal(editingTransaction.amount);
       setTxUnitId(editingTransaction.cashflow_unit_id);
       setTxNotes(editingTransaction.notes || "");
+      setTxTag(editingTransaction.tag || "");
+      setCustomTagInput("");
+      setTxWalletId(editingTransaction.wallet_id || "w-bca");
       setTxUnitSearch("");
       setTxDate(editingTransaction.date);
 
@@ -76,6 +88,9 @@ export const RecordTransactionModal: React.FC<RecordTransactionModalProps> = ({
     setTxType(defaultType);
     setTxNominal(0);
     setTxNotes("");
+    setTxTag("");
+    setCustomTagInput("");
+    setTxWalletId(wallets[0]?.id || "w-bca");
     setTxUnitSearch("");
     setIsSettled(false);
     setTxDate(new Date().toISOString().slice(0, 10));
@@ -158,6 +173,47 @@ export const RecordTransactionModal: React.FC<RecordTransactionModalProps> = ({
     return cashflowUnits.find((u) => u.id === txUnitId && u.unit_type === "INCOME");
   }, [cashflowUnits, txUnitId]);
 
+  const activeUnit = useMemo(() => {
+    return cashflowUnits.find((u) => u.id === txUnitId);
+  }, [cashflowUnits, txUnitId]);
+
+  // Quick tag suggestions based on unit name/category + historical tags used on this unit
+  const suggestedTags = useMemo(() => {
+    const unitNameLower = (activeUnit?.name || "").toLowerCase();
+    const unitCatLower = (activeUnit?.category || "").toLowerCase();
+    const defaults: string[] = [];
+    if (unitNameLower.includes("belanja") || unitNameLower.includes("pantry") || unitNameLower.includes("makan")) {
+      defaults.push("Makan", "Minimarket", "Jajan/Kopi", "Rumah Tangga");
+    } else if (unitNameLower.includes("akomodasi") || unitNameLower.includes("transport") || unitCatLower.includes("akomodasi")) {
+      defaults.push("Bensin", "Parkir/Tol", "Ojek", "Dinas");
+    }
+    const historical = transactions
+      .filter((t) => t.cashflow_unit_id === txUnitId && t.tag)
+      .map((t) => t.tag as string);
+    return Array.from(new Set([...defaults, ...historical]));
+  }, [activeUnit, transactions, txUnitId]);
+
+  // Smart autocomplete suggestions for notes from historical transactions on this unit
+  const noteSuggestions = useMemo(() => {
+    if (!txUnitId) return [];
+    const seen = new Set<string>();
+    const list: string[] = [];
+    const query = txNotes.trim().toLowerCase();
+
+    for (const t of transactions) {
+      if (t.cashflow_unit_id !== txUnitId || !t.notes) continue;
+      const clean = t.notes.trim();
+      const key = clean.toLowerCase();
+      if (!clean || seen.has(key)) continue;
+      if (query && !key.includes(query)) continue;
+      if (query && key === query) continue;
+      seen.add(key);
+      list.push(clean);
+      if (list.length >= 6) break;
+    }
+    return list;
+  }, [transactions, txUnitId, txNotes]);
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (txNominal <= 0 || !txUnitId) return;
@@ -169,6 +225,8 @@ export const RecordTransactionModal: React.FC<RecordTransactionModalProps> = ({
         amount: txNominal,
         date: txDate,
         notes: txNotes.trim() || undefined,
+        tag: txTag.trim() || undefined,
+        wallet_id: txWalletId || "w-bca",
       },
       txType === "EXPENSE" ? { markSettled: isSettled } : undefined,
       editingTransaction?.id
@@ -464,7 +522,87 @@ export const RecordTransactionModal: React.FC<RecordTransactionModalProps> = ({
             </div>
           </div>
 
-          {/* Field 3: Catatan / Keterangan */}
+          {/* Field 2b: Sumber / Tujuan Wallet */}
+          {wallets.length > 0 && (
+            <div>
+              <label className="text-[11px] font-semibold text-[#666E61] block mb-1.5">
+                {txType === "INCOME" ? "Masuk ke Wallet" : "Bayar Pakai Wallet"}
+              </label>
+              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+                {wallets
+                  .filter((w) => w.is_active)
+                  .map((w) => {
+                    const active = txWalletId === w.id;
+                    return (
+                      <button
+                        key={w.id}
+                        type="button"
+                        onClick={() => setTxWalletId(w.id)}
+                        className={`px-3 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap transition border cursor-pointer shrink-0 ${
+                          active
+                            ? "bg-[#006194] text-white border-[#006194] shadow-2xs"
+                            : "bg-[#F8FAFC] text-[#475569] border-[#E2E8F0] hover:bg-[#E0F2FE]/50"
+                        }`}
+                      >
+                        {w.name}
+                      </button>
+                    );
+                  })}
+              </div>
+            </div>
+          )}
+
+          {/* Field 2c: Quick Tag / Sub-Kategori (untuk Grouping Reporting) */}
+          {txType === "EXPENSE" && (
+            <div>
+              <label className="text-[11px] font-semibold text-[#666E61] block mb-1.5">
+                Tag / Grup (Opsional)
+              </label>
+              <div className="flex items-center gap-1.5 flex-wrap">
+                {suggestedTags.map((tag) => {
+                  const active = txTag === tag;
+                  return (
+                    <button
+                      key={tag}
+                      type="button"
+                      onClick={() => setTxTag(active ? "" : tag)}
+                      className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition border cursor-pointer ${
+                        active
+                          ? "bg-[#10B981] text-white border-[#10B981]"
+                          : "bg-[#F8FAFC] text-[#475569] border-[#E2E8F0] hover:bg-[#ECFDF5]"
+                      }`}
+                    >
+                      #{tag}
+                    </button>
+                  );
+                })}
+                <div className="inline-flex items-center gap-1">
+                  <input
+                    type="text"
+                    placeholder="+ Tag lain"
+                    value={customTagInput}
+                    onChange={(e) => setCustomTagInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && customTagInput.trim()) {
+                        e.preventDefault();
+                        setTxTag(customTagInput.trim());
+                        setCustomTagInput("");
+                      }
+                    }}
+                    onBlur={() => {
+                      if (customTagInput.trim()) {
+                        setTxTag(customTagInput.trim());
+                        setCustomTagInput("");
+                      }
+                    }}
+                    className="w-24 bg-[#F8FAFC] border border-dashed border-[#CBD5E1] rounded-full px-2.5 py-1 text-[11px] text-[#131B2E] focus:outline-none focus:border-[#0284C7]"
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Field 3: Catatan / Keterangan + Smart Autocomplete */}
           <div>
             <label className="text-[11px] font-semibold text-[#666E61] block mb-1">
               Catatan / Keterangan (Opsional)
@@ -480,6 +618,20 @@ export const RecordTransactionModal: React.FC<RecordTransactionModalProps> = ({
               onChange={(e) => setTxNotes(e.target.value)}
               className="w-full bg-[#E3F2FD]/30 border border-[#EEEEEE] rounded-xl px-3 py-2 text-xs text-[#242921] focus:border-[#2196F3] focus:outline-hidden"
             />
+            {noteSuggestions.length > 0 && (
+              <div className="flex items-center gap-1.5 flex-wrap mt-1.5">
+                {noteSuggestions.map((note) => (
+                  <button
+                    key={note}
+                    type="button"
+                    onClick={() => setTxNotes(note)}
+                    className="px-2.5 py-0.5 rounded-full bg-[#E0F2FE]/70 hover:bg-[#E0F2FE] text-[#0369A1] text-[10px] font-semibold transition cursor-pointer"
+                  >
+                    {note}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Field 4: Tanggal Transaksi */}

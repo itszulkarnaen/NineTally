@@ -26,10 +26,13 @@ export default function MobilePage() {
     categories,
     currentMonthData,
     wishlists,
+    wallets,
     transactions,
     selectedMonth,
     setSelectedMonth,
     updateBankBalance,
+    updateWalletBalance,
+    transferBetweenWallets,
     addTransaction,
     updateTransaction,
     deleteTransaction,
@@ -130,7 +133,13 @@ export default function MobilePage() {
 
     const sisaAnggaran = targetIncome - realizedExpenses;
     const netCashflow = realizedIncome - realizedExpenses;
-    const realTotalCash = currentMonthData.real_bca_balance + currentMonthData.real_jago_balance;
+    const operationalWalletSum = wallets
+      .filter((w) => w.is_operational && w.is_active)
+      .reduce((s, w) => s + w.balance, 0);
+    const realTotalCash =
+      operationalWalletSum > 0
+        ? operationalWalletSum
+        : currentMonthData.real_bca_balance + currentMonthData.real_jago_balance;
 
     return {
       totalIncome: targetIncome,
@@ -189,6 +198,8 @@ export default function MobilePage() {
       amount: number;
       date: string;
       notes?: string;
+      tag?: string;
+      wallet_id?: string;
     },
     options?: { markSettled?: boolean },
     editingTxId?: string
@@ -258,6 +269,7 @@ export default function MobilePage() {
             cashflowUnits={cashflowUnits}
             monthTransactions={monthTransactions}
             selectedMonth={selectedMonth}
+            monthlyIncome={cashflowMetrics.totalIncome}
             onOpenTxModal={openTxModal}
             onEditTransaction={handleEditTransaction}
             onDeleteTransaction={deleteTransaction}
@@ -268,6 +280,8 @@ export default function MobilePage() {
           <ChartTab
             chartData={chartData}
             monthTransactionsCount={monthTransactions.length}
+            monthTransactions={monthTransactions}
+            cashflowUnits={cashflowUnits}
           />
         )}
 
@@ -319,6 +333,8 @@ export default function MobilePage() {
         }}
         budgetItems={budgetItems}
         cashflowUnits={cashflowUnits}
+        transactions={transactions}
+        wallets={wallets}
         preselectedUnitId={txModalPreselectedUnitId}
         defaultType={txModalDefaultType}
         selectedMonth={selectedMonth}
@@ -326,7 +342,7 @@ export default function MobilePage() {
         onSaveTransaction={handleSaveTransaction}
       />
 
-      {/* Modal: Update Saldo Bank */}
+      {/* Modal: Update Saldo Bank & Wallets */}
       <BankBalanceModal
         isOpen={isBankModalOpen}
         onClose={() => setIsBankModalOpen(false)}
@@ -334,6 +350,9 @@ export default function MobilePage() {
         currentBca={currentMonthData.real_bca_balance || 0}
         currentJago={currentMonthData.real_jago_balance || 0}
         onSaveBankBalance={handleSaveBankBalance}
+        wallets={wallets}
+        onUpdateWalletBalance={updateWalletBalance}
+        onTransferWallets={transferBetweenWallets}
       />
     </div>
   );

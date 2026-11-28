@@ -60,9 +60,6 @@ export const WebSidebar: React.FC<WebSidebarProps> = ({
               <h1 className="font-extrabold text-sm tracking-tight text-[#131B2E]">
                 NineTally
               </h1>
-              <span className="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-full bg-[#6CF8BB]/60 text-[#005236]">
-                PRO
-              </span>
               <button
                 type="button"
                 onClick={retryCloudSync}

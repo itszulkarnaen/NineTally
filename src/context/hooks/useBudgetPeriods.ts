@@ -77,14 +77,19 @@ export function useBudgetPeriods({
         actual_amount: finalAmount,
         urgency: unit.default_urgency,
         is_realized: false,
-        sort_order: current.items.length + 1,
+        sort_order: 1,
       };
+
+      const updatedItems = [newItem, ...current.items].map((item, idx) => ({
+        ...item,
+        sort_order: idx + 1,
+      }));
 
       return {
         ...prev,
         [selectedMonth]: {
           ...current,
-          items: [...current.items, newItem],
+          items: updatedItems,
         },
       };
     });

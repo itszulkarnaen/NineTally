@@ -14,6 +14,9 @@ import {
   SelfLoanPayment,
   SelfLoanStatus,
   SelfLoanTargetBank,
+  Wallet,
+  WalletGroup,
+  WalletTransfer,
 } from "@/types";
 import { MonthPeriodData, CloudSyncStatus } from "../types";
 import { supabase, isSupabaseConfigured } from "@/lib/supabaseClient";
@@ -201,6 +204,31 @@ async function syncSelfLoansWithCloud(
   }
 }
 
+function mapRemoteWallets(rows: Record<string, unknown>[]): Wallet[] {
+  return rows.map((w) => ({
+    id: String(w.id ?? ""),
+    name: String(w.name ?? ""),
+    wallet_group: (w.wallet_group as WalletGroup) || "BANK",
+    balance: Number(w.balance) || 0,
+    is_operational: w.is_operational !== undefined ? Boolean(w.is_operational) : true,
+    is_active: w.is_active !== undefined ? Boolean(w.is_active) : true,
+    sort_order: Number(w.sort_order) || 0,
+    created_at: w.created_at ? String(w.created_at) : undefined,
+  }));
+}
+
+function mapRemoteWalletTransfers(rows: Record<string, unknown>[]): WalletTransfer[] {
+  return rows.map((t) => ({
+    id: String(t.id ?? ""),
+    from_wallet_id: String(t.from_wallet_id ?? ""),
+    to_wallet_id: String(t.to_wallet_id ?? ""),
+    amount: Number(t.amount) || 0,
+    transfer_date: String(t.transfer_date ?? ""),
+    notes: t.notes ? String(t.notes) : undefined,
+    created_at: t.created_at ? String(t.created_at) : undefined,
+  }));
+}
+
 interface UseCloudSyncOptions {
   assets: Asset[];
   setAssets: React.Dispatch<React.SetStateAction<Asset[]>>;
@@ -221,6 +249,10 @@ interface UseCloudSyncOptions {
   setSelfLoans: React.Dispatch<React.SetStateAction<SelfLoan[]>>;
   selfLoanPayments: SelfLoanPayment[];
   setSelfLoanPayments: React.Dispatch<React.SetStateAction<SelfLoanPayment[]>>;
+  wallets: Wallet[];
+  setWallets: React.Dispatch<React.SetStateAction<Wallet[]>>;
+  walletTransfers: WalletTransfer[];
+  setWalletTransfers: React.Dispatch<React.SetStateAction<WalletTransfer[]>>;
 }
 
 export function useCloudSync({
@@ -243,6 +275,10 @@ export function useCloudSync({
   setSelfLoans,
   selfLoanPayments,
   setSelfLoanPayments,
+  wallets,
+  setWallets,
+  walletTransfers,
+  setWalletTransfers,
 }: UseCloudSyncOptions) {
   const [isLoaded, setIsLoaded] = useState(false);
   const [cloudSyncStatus, setCloudSyncStatus] = useState<CloudSyncStatus>(
@@ -281,6 +317,8 @@ export function useCloudSync({
           amount: Number(t.amount) || 0,
           date: t.date,
           notes: t.notes || undefined,
+          tag: t.tag || undefined,
+          wallet_id: t.wallet_id || undefined,
           created_at: t.created_at,
         }));
         setTransactions(mapped);
@@ -403,6 +441,11 @@ export function useCloudSync({
         const savedLoanPayments = localStorage.getItem("scf_self_loan_payments");
         if (savedLoans) setSelfLoans(JSON.parse(savedLoans));
         if (savedLoanPayments) setSelfLoanPayments(JSON.parse(savedLoanPayments));
+
+        const savedWallets = localStorage.getItem("scf_wallets");
+        const savedWalletTransfers = localStorage.getItem("scf_wallet_transfers");
+        if (savedWallets) setWallets(JSON.parse(savedWallets));
+        if (savedWalletTransfers) setWalletTransfers(JSON.parse(savedWalletTransfers));
       } catch (e) {
         console.error("Failed to load local storage state", e);
       } finally {
@@ -414,7 +457,7 @@ export function useCloudSync({
         console.warn("⚠️ NineTally: Supabase env vars not found or incomplete. Running in offline/localStorage mode.");
       } else {
         try {
-          const [catRes, assetRes, unitRes, periodRes, itemRes, txRes, wlRes, payrollRes, loansRes, loanPayRes] = await Promise.all([
+          const [catRes, assetRes, unitRes, periodRes, itemRes, txRes, wlRes, payrollRes, loansRes, loanPayRes, walletsRes, walletTransfersRes] = await Promise.all([
             supabase.from("cashflow_categories").select("*").order("sort_order", { ascending: true }),
             supabase.from("assets").select("*"),
             supabase.from("cashflow_units").select("*").order("code", { ascending: true }),
@@ -425,11 +468,19 @@ export function useCloudSync({
             supabase.from("payroll_settings").select("*").eq("id", "default").maybeSingle(),
             supabase.from("self_loans").select("*").order("created_at", { ascending: false }),
             supabase.from("self_loan_payments").select("*").order("created_at", { ascending: false }),
+            supabase.from("wallets").select("*").order("sort_order", { ascending: true }),
+            supabase.from("wallet_transfers").select("*").order("created_at", { ascending: false }),
           ]);
 
           if (!isMounted) return;
 
           await syncSelfLoansWithCloud(loansRes, loanPayRes, setSelfLoans, setSelfLoanPayments);
+          if (!walletsRes.error && walletsRes.data && walletsRes.data.length > 0) {
+            setWallets(mapRemoteWallets(walletsRes.data as Record<string, unknown>[]));
+          }
+          if (!walletTransfersRes.error && walletTransfersRes.data) {
+            setWalletTransfers(mapRemoteWalletTransfers(walletTransfersRes.data as Record<string, unknown>[]));
+          }
 
           if (payrollRes.data) {
             const p = payrollRes.data;
@@ -475,6 +526,8 @@ export function useCloudSync({
                 amount: Number(t.amount) || 0,
                 date: t.date,
                 notes: t.notes || undefined,
+                tag: t.tag || undefined,
+                wallet_id: t.wallet_id || undefined,
                 created_at: t.created_at,
               }))
             : [];
@@ -555,10 +608,12 @@ export function useCloudSync({
       localStorage.setItem("scf_selected_month", selectedMonth);
       localStorage.setItem("scf_self_loans", JSON.stringify(selfLoans));
       localStorage.setItem("scf_self_loan_payments", JSON.stringify(selfLoanPayments));
+      localStorage.setItem("scf_wallets", JSON.stringify(wallets));
+      localStorage.setItem("scf_wallet_transfers", JSON.stringify(walletTransfers));
     } catch (e) {
       console.error("Failed to save local storage state", e);
     }
-  }, [isLoaded, assets, cashflowUnits, categories, wishlists, transactions, periodsMap, selectedMonth, selfLoans, selfLoanPayments]);
+  }, [isLoaded, assets, cashflowUnits, categories, wishlists, transactions, periodsMap, selectedMonth, selfLoans, selfLoanPayments, wallets, walletTransfers]);
 
   // Realtime WebSocket Sync
   useEffect(() => {
@@ -873,6 +928,27 @@ export function useCloudSync({
             }
           });
       }
+
+      if (payload.type === "WALLETS_CHANGED") {
+        supabase
+          .from("wallets")
+          .select("*")
+          .order("sort_order", { ascending: true })
+          .then(({ data, error }) => {
+            if (!error && data && data.length > 0) {
+              setWallets(mapRemoteWallets(data as Record<string, unknown>[]));
+            }
+          });
+        supabase
+          .from("wallet_transfers")
+          .select("*")
+          .order("created_at", { ascending: false })
+          .then(({ data, error }) => {
+            if (!error && data) {
+              setWalletTransfers(mapRemoteWalletTransfers(data as Record<string, unknown>[]));
+            }
+          });
+      }
     });
 
     channel
@@ -922,7 +998,7 @@ export function useCloudSync({
     setCloudSyncStatus("CONNECTING");
 
     try {
-      const [catRes, assetRes, unitRes, periodRes, itemRes, txRes, wlRes, payrollRes, loansRes, loanPayRes] = await Promise.all([
+      const [catRes, assetRes, unitRes, periodRes, itemRes, txRes, wlRes, payrollRes, loansRes, loanPayRes, walletsRes, walletTransfersRes] = await Promise.all([
         supabase.from("cashflow_categories").select("*").order("sort_order", { ascending: true }),
         supabase.from("assets").select("*"),
         supabase.from("cashflow_units").select("*").order("code", { ascending: true }),
@@ -933,9 +1009,17 @@ export function useCloudSync({
         supabase.from("payroll_settings").select("*").eq("id", "default").maybeSingle(),
         supabase.from("self_loans").select("*").order("created_at", { ascending: false }),
         supabase.from("self_loan_payments").select("*").order("created_at", { ascending: false }),
+        supabase.from("wallets").select("*").order("sort_order", { ascending: true }),
+        supabase.from("wallet_transfers").select("*").order("created_at", { ascending: false }),
       ]);
 
       await syncSelfLoansWithCloud(loansRes, loanPayRes, setSelfLoans, setSelfLoanPayments);
+      if (!walletsRes.error && walletsRes.data && walletsRes.data.length > 0) {
+        setWallets(mapRemoteWallets(walletsRes.data as Record<string, unknown>[]));
+      }
+      if (!walletTransfersRes.error && walletTransfersRes.data) {
+        setWalletTransfers(mapRemoteWalletTransfers(walletTransfersRes.data as Record<string, unknown>[]));
+      }
 
       if (payrollRes.data) {
         const p = payrollRes.data;
@@ -977,6 +1061,8 @@ export function useCloudSync({
             amount: Number(t.amount) || 0,
             date: t.date,
             notes: t.notes || undefined,
+            tag: t.tag || undefined,
+            wallet_id: t.wallet_id || undefined,
             created_at: t.created_at,
           }))
         : [];

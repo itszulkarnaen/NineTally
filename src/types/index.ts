@@ -72,6 +72,29 @@ export interface BudgetPeriodItem {
   sort_order: number;
 }
 
+export type WalletGroup = 'BANK' | 'EWALLET' | 'CASH';
+
+export interface Wallet {
+  id: string;
+  name: string;
+  wallet_group: WalletGroup;
+  balance: number;
+  is_operational: boolean;
+  is_active: boolean;
+  sort_order: number;
+  created_at?: string;
+}
+
+export interface WalletTransfer {
+  id: string;
+  from_wallet_id: string;
+  to_wallet_id: string;
+  amount: number;
+  transfer_date: string; // YYYY-MM-DD
+  notes?: string;
+  created_at?: string;
+}
+
 export interface CashflowTransaction {
   id: string;
   period_id: string;          // e.g. "2026-11"
@@ -79,6 +102,8 @@ export interface CashflowTransaction {
   amount: number;             // Nominal per transaksi
   date: string;               // e.g. "2026-11-01"
   notes?: string;             // Catatan pengeluaran (misal: "Beli token listrik", "Sate Padang")
+  tag?: string;               // Sub-kategori / grouping tag (misal: "Makan", "Minimarket", "Bensin")
+  wallet_id?: string;         // Wallet sumber/tujuan (default 'w-bca')
   created_at: string;
 }
 

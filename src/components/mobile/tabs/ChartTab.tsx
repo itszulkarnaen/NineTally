@@ -3,7 +3,8 @@
 import React from "react";
 import { formatRupiah } from "@/lib/utils";
 import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip } from "recharts";
-import { PieChart as PieChartIcon } from "lucide-react";
+import { PieChart as PieChartIcon, Tag } from "lucide-react";
+import { CashflowTransaction, CashflowUnit } from "@/types";
 
 interface ChartTabProps {
   chartData: Array<{
@@ -12,13 +13,32 @@ interface ChartTabProps {
     color: string;
   }>;
   monthTransactionsCount: number;
+  monthTransactions?: CashflowTransaction[];
+  cashflowUnits?: CashflowUnit[];
 }
 
 export const ChartTab: React.FC<ChartTabProps> = ({
   chartData,
   monthTransactionsCount,
+  monthTransactions = [],
+  cashflowUnits = [],
 }) => {
   const totalChartValue = chartData.reduce((acc, curr) => acc + curr.value, 0);
+
+  const tagBreakdown = React.useMemo(() => {
+    const map: Record<string, { tag: string; total: number; count: number }> = {};
+    monthTransactions.forEach((tx) => {
+      if (!tx.tag) return;
+      const unit = cashflowUnits.find((u) => u.id === tx.cashflow_unit_id);
+      if (unit?.unit_type === "INCOME") return;
+      if (!map[tx.tag]) {
+        map[tx.tag] = { tag: tx.tag, total: 0, count: 0 };
+      }
+      map[tx.tag].total += tx.amount;
+      map[tx.tag].count += 1;
+    });
+    return Object.values(map).sort((a, b) => b.total - a.total);
+  }, [monthTransactions, cashflowUnits]);
 
   return (
     <div className="bg-[#FFFFFF] border border-[#EEEEEE] rounded-3xl p-5 shadow-xs space-y-4">
@@ -99,6 +119,35 @@ export const ChartTab: React.FC<ChartTabProps> = ({
               );
             })}
           </div>
+
+          {/* Tag Grouping Breakdown */}
+          {tagBreakdown.length > 0 && (
+            <div className="space-y-2 border-t border-[#EEEEEE] pt-3">
+              <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#666E61] uppercase tracking-wider">
+                <Tag className="w-3.5 h-3.5 text-[#10B981]" />
+                <span>Breakdown per Tag</span>
+              </div>
+              <div className="space-y-1.5">
+                {tagBreakdown.map((t) => {
+                  const pct = totalChartValue > 0 ? ((t.total / totalChartValue) * 100).toFixed(1) : "0";
+                  return (
+                    <div key={t.tag} className="flex items-center justify-between text-xs bg-[#F8FAFC] px-3 py-1.5 rounded-xl">
+                      <div className="flex items-center gap-2">
+                        <span className="text-[10px] font-bold bg-[#ECFDF5] text-[#006C49] px-2 py-0.5 rounded-full">
+                          #{t.tag}
+                        </span>
+                        <span className="text-[10px] text-[#666E61]">{t.count}x</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-[10px] text-[#666E61] font-semibold">{pct}%</span>
+                        <span className="font-bold text-[#242921]">{formatRupiah(t.total)}</span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </>
       )}
     </div>

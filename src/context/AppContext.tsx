@@ -9,6 +9,7 @@ import { useBudgetPeriods } from "./hooks/useBudgetPeriods";
 import { useTransactions } from "./hooks/useTransactions";
 import { usePayrollEngine } from "./hooks/usePayrollEngine";
 import { useSelfLoans } from "./hooks/useSelfLoans";
+import { useWallets } from "./hooks/useWallets";
 import { useCloudSync } from "./hooks/useCloudSync";
 
 // Re-export types and constants for 100% backwards compatibility
@@ -35,6 +36,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     broadcastSync: (payload) => broadcastSyncRef.current(payload),
   });
 
+  // 2b. Wallets Hook (Multi-bank, E-Wallet, Cash & Transfers)
+  const walletsHook = useWallets({
+    broadcastSync: (payload) => broadcastSyncRef.current(payload),
+  });
+
   // 3. Transactions Hook (Transaction Logging, Balance & Asset mutations)
   const transactionsHook = useTransactions({
     isCurrentMonthLocked: budgetPeriods.isCurrentMonthLocked,
@@ -44,6 +50,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     periodsMap: budgetPeriods.periodsMap,
     setPeriodsMap: budgetPeriods.setPeriodsMap,
     currentMonthData: budgetPeriods.currentMonthData,
+    applyWalletDelta: walletsHook.applyWalletDelta,
     broadcastSync: (payload) => broadcastSyncRef.current(payload),
   });
 
@@ -88,6 +95,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setSelfLoans: selfLoansHook.setSelfLoans,
     selfLoanPayments: selfLoansHook.selfLoanPayments,
     setSelfLoanPayments: selfLoansHook.setSelfLoanPayments,
+    wallets: walletsHook.wallets,
+    setWallets: walletsHook.setWallets,
+    walletTransfers: walletsHook.walletTransfers,
+    setWalletTransfers: walletsHook.setWalletTransfers,
   });
 
   // Connect broadcastSync to cloudSync
@@ -165,6 +176,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     transactions: transactionsHook.transactions,
     selfLoans: selfLoansHook.selfLoans,
     selfLoanPayments: selfLoansHook.selfLoanPayments,
+    wallets: walletsHook.wallets,
+    walletTransfers: walletsHook.walletTransfers,
 
     // Cloud Sync
     cloudSyncStatus: cloudSync.cloudSyncStatus,
@@ -219,6 +232,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     createSelfLoan: selfLoansHook.createSelfLoan,
     repaySelfLoan: selfLoansHook.repaySelfLoan,
     deleteSelfLoan: selfLoansHook.deleteSelfLoan,
+
+    // Multi-Wallet Actions
+    updateWalletBalance: walletsHook.updateWalletBalance,
+    createWallet: walletsHook.createWallet,
+    transferBetweenWallets: walletsHook.transferBetweenWallets,
   };
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
