@@ -340,7 +340,7 @@ export const RecordTransactionModal: React.FC<RecordTransactionModalProps> = ({
                 <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#777587]" />
                 <input
                   type="text"
-                  placeholder={activeUnit ? `${activeUnit.name} (ketik untuk ganti...)` : "Cari pos pengeluaran..."}
+                  placeholder="Cari pos pengeluaran..."
                   value={isUnitDropdownOpen ? txUnitSearch : (activeUnit?.name || txUnitSearch)}
                   onFocus={() => {
                     setTxUnitSearch("");
@@ -380,14 +380,6 @@ export const RecordTransactionModal: React.FC<RecordTransactionModalProps> = ({
                   </button>
                 )}
               </div>
-
-              {!isUnitDropdownOpen && (
-                <p className="text-[10px] text-[#777587] mt-1 px-1">
-                  {activeUnit
-                    ? `Terpilih: ${activeUnit.name} • Ketik atau tap untuk ganti pos`
-                    : "Ketik untuk mencari dan memilih pos anggaran..."}
-                </p>
-              )}
 
               {/* Floating Combobox Dropdown */}
               {isUnitDropdownOpen && (
@@ -467,7 +459,7 @@ export const RecordTransactionModal: React.FC<RecordTransactionModalProps> = ({
                 <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#777587]" />
                 <input
                   type="text"
-                  placeholder={selectedIncomeUnit ? `${selectedIncomeUnit.name} (ketik untuk ganti...)` : "Cari sumber pemasukan..."}
+                  placeholder="Cari sumber pemasukan..."
                   value={isUnitDropdownOpen ? txUnitSearch : (selectedIncomeUnit?.name || txUnitSearch)}
                   onFocus={() => {
                     setTxUnitSearch("");
