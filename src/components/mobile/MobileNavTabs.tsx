@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Home, Receipt, PieChart as PieChartIcon, Layers, HandCoins, Gift, Plus } from "lucide-react";
+import { Home, Receipt, PieChart as PieChartIcon, Layers, HandCoins, Gift, PiggyBank } from "lucide-react";
 import { MobileTab } from "./types";
 
 interface MobileNavTabsProps {
@@ -16,9 +16,9 @@ export const MobileNavTabs: React.FC<MobileNavTabsProps> = ({
   onQuickAdd,
 }) => {
   const tabCls = (active: boolean) =>
-    `mx-auto w-11 h-11 rounded-2xl flex items-center justify-center transition cursor-pointer ${
+    `mx-auto w-12 h-12 rounded-2xl flex items-center justify-center transition-all duration-300 ease-out cursor-pointer ${
       active
-        ? "bg-[#EAEDFF] text-[#3525CD]"
+        ? "bg-gradient-to-br from-[#3525CD] to-[#4F46E5] text-white -translate-y-2.5 scale-105 shadow-[0_10px_24px_-4px_rgba(79,70,229,0.5)] ring-4 ring-[#FAF8FF]"
         : "text-[#777587] hover:text-[#131B2E] hover:bg-[#F2F3FF]/70"
     }`;
 
@@ -55,17 +55,15 @@ export const MobileNavTabs: React.FC<MobileNavTabsProps> = ({
           <PieChartIcon className="w-6 h-6" />
         </button>
 
-        <div className="flex justify-center">
-          <button
-            type="button"
-            onClick={onQuickAdd}
-            title="Catat Transaksi Baru"
-            aria-label="Catat Transaksi Baru"
-            className="w-14 h-14 -mt-7 rounded-full bg-gradient-to-br from-[#3525CD] to-[#4F46E5] text-white shadow-[0_8px_24px_-4px_rgba(79,70,229,0.55)] flex items-center justify-center transition-transform active:scale-90 cursor-pointer border-4 border-[#FAF8FF]"
-          >
-            <Plus className="w-6 h-6 stroke-[2.75]" />
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={onQuickAdd}
+          title="Catat Transaksi Baru"
+          aria-label="Catat Transaksi Baru"
+          className="mx-auto w-12 h-12 rounded-2xl bg-[#F2F3FF] hover:bg-[#EAEDFF] text-[#3525CD] flex items-center justify-center transition-all active:scale-95 cursor-pointer"
+        >
+          <PiggyBank className="w-6 h-6" />
+        </button>
 
         <button
           onClick={() => setActiveTab("assets")}
