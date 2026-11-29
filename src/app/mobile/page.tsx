@@ -2,15 +2,14 @@
 
 import { useState, useMemo, useEffect } from "react";
 import { useApp } from "@/context/AppContext";
-import { MonthPicker } from "@/components/common/MonthPicker";
 import { formatRupiah } from "@/lib/utils";
-import { Plus, Check } from "lucide-react";
+import { Check } from "lucide-react";
 import { CashflowTransaction } from "@/types";
 
 import { MobileTab } from "@/components/mobile/types";
 import { MobileTopBar } from "@/components/mobile/MobileTopBar";
-import { MobileBalanceCarousel } from "@/components/mobile/MobileBalanceCarousel";
 import { MobileNavTabs } from "@/components/mobile/MobileNavTabs";
+import { HomeMobileTab } from "@/components/mobile/tabs/HomeMobileTab";
 import { TransactionsTab } from "@/components/mobile/tabs/TransactionsTab";
 import { ChartTab } from "@/components/mobile/tabs/ChartTab";
 import { AssetsMobileTab } from "@/components/mobile/tabs/AssetsMobileTab";
@@ -37,9 +36,12 @@ export default function MobilePage() {
     updateTransaction,
     deleteTransaction,
     toggleWishlistBought,
+    createWishlist,
+    updateWishlist,
+    deleteWishlist,
   } = useApp();
 
-  const [activeTab, setActiveTab] = useState<MobileTab>("transactions");
+  const [activeTab, setActiveTab] = useState<MobileTab>("home");
 
   // Privacy feature: Hide/Show Balance
   const [isBalanceHidden, setIsBalanceHidden] = useState(false);
@@ -234,35 +236,29 @@ export default function MobilePage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#E3F2FD] pb-24 text-[#242921]">
-      {/* Top Mobile Bar */}
-      <MobileTopBar onLogout={handleLogout} />
+    <div className="min-h-screen bg-[#FAF8FF] pb-28 text-[#131B2E]">
+      {/* Top Mobile Bar with Inline MonthPicker */}
+      <MobileTopBar
+        onLogout={handleLogout}
+        selectedMonth={selectedMonth}
+        setSelectedMonth={setSelectedMonth}
+      />
 
-      <div className="max-w-md mx-auto px-4 pt-3 space-y-4">
-        {/* Month Picker */}
-        <div className="flex justify-center">
-          <MonthPicker
-            value={selectedMonth}
-            onChange={setSelectedMonth}
-            className="w-full justify-center"
+      <div className="max-w-md mx-auto px-4 pt-4 space-y-4">
+        {/* Tab Contents */}
+        {activeTab === "home" && (
+          <HomeMobileTab
+            wallets={wallets}
+            isBalanceHidden={isBalanceHidden}
+            toggleHideBalance={toggleHideBalance}
+            maskNominal={maskNominal}
+            onOpenBankModal={() => setIsBankModalOpen(true)}
+            cashflowMetrics={cashflowMetrics}
+            chartData={chartData}
+            onNavigateToOutcome={() => setActiveTab("chart")}
           />
-        </div>
+        )}
 
-        {/* 1. Header Balance Cards Carousel & Monthly Cashflow Card */}
-        <MobileBalanceCarousel
-          bcaBalance={currentMonthData.real_bca_balance}
-          onOpenBankModal={() => setIsBankModalOpen(true)}
-          isBalanceHidden={isBalanceHidden}
-          toggleHideBalance={toggleHideBalance}
-          maskNominal={maskNominal}
-          cashflowMetrics={cashflowMetrics}
-          netWorthSummary={netWorthSummary}
-        />
-
-        {/* 2. Sub Tabs Navigation */}
-        <MobileNavTabs activeTab={activeTab} setActiveTab={setActiveTab} />
-
-        {/* 3. Tab Contents */}
         {activeTab === "transactions" && (
           <TransactionsTab
             budgetItems={budgetItems}
@@ -301,24 +297,23 @@ export default function MobilePage() {
           <WishlistTab
             wishlists={wishlists}
             toggleWishlistBought={toggleWishlistBought}
+            onCreateWishlist={createWishlist}
+            onUpdateWishlist={updateWishlist}
+            onDeleteWishlist={deleteWishlist}
           />
         )}
       </div>
 
-      {/* Floating Action Button (FAB) for quick logging */}
-      {activeTab === "transactions" && (
-        <button
-          onClick={() => openTxModal()}
-          className="fixed bottom-6 right-6 w-14 h-14 bg-[#2196F3] hover:bg-[#1E88E5] text-white rounded-full shadow-lg flex items-center justify-center transition-transform active:scale-90 z-30 cursor-pointer"
-          title="Catat Transaksi"
-        >
-          <Plus className="w-6 h-6 stroke-[3]" />
-        </button>
-      )}
+      {/* Bottom Navigation Dock with Center (+) FAB */}
+      <MobileNavTabs
+        activeTab={activeTab}
+        setActiveTab={setActiveTab}
+        onQuickAdd={() => openTxModal()}
+      />
 
       {/* Success Feedback Toast */}
       {isSuccessToast && (
-        <div className="fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-[#2196F3] text-white px-4 py-2 rounded-2xl shadow-lg text-xs font-bold flex items-center gap-2 animate-in fade-in">
+        <div className="fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-[#3525CD] text-white px-4 py-2 rounded-full shadow-lg text-xs font-bold flex items-center gap-2 animate-in fade-in">
           <Check className="w-4 h-4 stroke-[3]" />
           <span>{toastMessage}</span>
         </div>

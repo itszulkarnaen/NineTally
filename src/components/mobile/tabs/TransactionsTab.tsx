@@ -150,29 +150,91 @@ export const TransactionsTab: React.FC<TransactionsTabProps> = ({
     }
   };
 
+  const totalSpent = useMemo(() => {
+    return budgetItems.reduce((acc, item) => {
+      const unit = cashflowUnits.find((u) => u.id === item.cashflow_unit_id);
+      if (unit?.unit_type === "INCOME") return acc;
+      return acc + (item.realization_amount ?? item.projection_amount ?? 0);
+    }, 0);
+  }, [budgetItems, cashflowUnits]);
+
+  const totalRealizedIncome = useMemo(() => {
+    return monthTransactions.reduce((acc, tx) => {
+      const unit = cashflowUnits.find((u) => u.id === tx.cashflow_unit_id);
+      return unit?.unit_type === "INCOME" ? acc + tx.amount : acc;
+    }, 0);
+  }, [monthTransactions, cashflowUnits]);
+
+  const sisaPagu = monthlyIncome - totalSpent;
+  const spendPct = monthlyIncome > 0 ? Math.min(100, Math.round((totalSpent / monthlyIncome) * 100)) : 0;
+
   return (
-    <div className="space-y-3">
+    <div className="space-y-3.5">
+      {/* Top Compact Income & Pagu Card (Precision Flow) */}
+      <div className="bg-[#FFFFFF] border border-[#E2E7FF] rounded-3xl p-4 shadow-[0_4px_20px_-2px_rgba(77,68,227,0.06)] space-y-3">
+        <div className="flex items-start justify-between gap-2">
+          <div>
+            <span className="text-[10px] font-semibold text-[#464555] block">Target Pemasukan</span>
+            <span className="text-base font-extrabold text-[#131B2E]">
+              {formatRupiah(monthlyIncome)}
+            </span>
+          </div>
+          <div className="text-right">
+            <span className="text-[10px] font-semibold text-[#464555] block">Pemasukan Riil</span>
+            <span className="text-base font-extrabold text-[#131B2E]">
+              {formatRupiah(totalRealizedIncome)}
+            </span>
+          </div>
+        </div>
+        <div className="h-2 w-full bg-[#EAEDFF] rounded-full overflow-hidden">
+          <div
+            className={`h-full rounded-full transition-all duration-300 ${
+              sisaPagu < 0 ? "bg-[#BA1A1A]" : "bg-gradient-to-r from-[#3525CD] to-[#4F46E5]"
+            }`}
+            style={{ width: `${spendPct}%` }}
+          />
+        </div>
+        <div className="flex items-center justify-between text-[11px] font-semibold">
+          <span className="text-[#464555]">
+            Terpakai: <strong className="text-[#131B2E]">{formatRupiah(totalSpent)}</strong>
+          </span>
+          <span
+            className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+              sisaPagu < 0 ? "bg-[#FFDAD6] text-[#93000A]" : "bg-[#6FFBBF]/60 text-[#005236]"
+            }`}
+          >
+            Sisa Pagu: {formatRupiah(sisaPagu)}
+          </span>
+        </div>
+      </div>
+
       {/* View Mode Switcher: Cashflow Items vs Riwayat Log */}
-      <div className="flex items-center justify-between p-1 bg-[#FFFFFF] border border-[#EEEEEE] rounded-xl text-xs">
+      <div className="flex items-center justify-between p-1 bg-[#F2F3FF] rounded-full text-xs">
         <button
           onClick={() => setTransactionView("items")}
-          className={`flex-1 py-1.5 rounded-lg font-bold transition text-center cursor-pointer ${
+          className={`flex-1 py-2 rounded-full font-bold transition text-center cursor-pointer inline-flex items-center justify-center gap-1.5 ${
             transactionView === "items"
-              ? "bg-[#E3F2FD] text-[#242921] shadow-2xs"
-              : "text-[#666E61] hover:text-[#242921]"
+              ? "bg-[#FFFFFF] text-[#131B2E] shadow-xs"
+              : "text-[#464555] hover:text-[#131B2E]"
           }`}
         >
-          Cashflow Unit ({budgetItems.length})
+          <span>Cashflow Unit</span>
+          <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-[#EAEDFF] text-[#3525CD]">
+            {budgetItems.length}
+          </span>
         </button>
         <button
           onClick={() => setTransactionView("history")}
-          className={`flex-1 py-1.5 rounded-lg font-bold transition text-center cursor-pointer ${
+          className={`flex-1 py-2 rounded-full font-bold transition text-center cursor-pointer inline-flex items-center justify-center gap-1.5 ${
             transactionView === "history"
-              ? "bg-[#E3F2FD] text-[#242921] shadow-2xs"
-              : "text-[#666E61] hover:text-[#242921]"
+              ? "bg-[#FFFFFF] text-[#131B2E] shadow-xs"
+              : "text-[#464555] hover:text-[#131B2E]"
           }`}
         >
-          Riwayat Transaksi ({monthTransactions.length})
+          <span>Riwayat Transaksi</span>
+          <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-[#EAEDFF] text-[#3525CD]">
+            {monthTransactions.length}
+          </span>
         </button>
       </div>
 
@@ -454,35 +516,40 @@ export const TransactionsTab: React.FC<TransactionsTabProps> = ({
               return (
                 <div
                   key={tx.id}
-                  className="bg-[#FFFFFF] border border-[#EEEEEE] rounded-2xl p-3.5 flex items-center justify-between gap-3 shadow-xs"
+                  className="bg-[#FFFFFF] border border-[#E2E7FF]/80 rounded-2xl p-3.5 flex items-center justify-between gap-3 shadow-xs"
                 >
                   <div className="flex items-start gap-3 min-w-0">
                     <div
-                      className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${
+                      className={`w-9 h-9 rounded-2xl flex items-center justify-center shrink-0 mt-0.5 ${
                         isIncome
-                          ? "bg-emerald-100 text-emerald-700 border border-emerald-200"
-                          : "bg-[#2196F3]/15 text-[#2196F3]"
+                          ? "bg-[#6FFBBF]/60 text-[#005236]"
+                          : "bg-[#F2F3FF] text-[#3525CD]"
                       }`}
                     >
-                      {isIncome ? <ArrowDownLeft className="w-4 h-4 text-emerald-600" /> : <Receipt className="w-4 h-4" />}
+                      {isIncome ? <ArrowDownLeft className="w-4 h-4" /> : <Receipt className="w-4 h-4" />}
                     </div>
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="font-bold text-xs text-[#242921] truncate">{unit?.name || "Transaksi"}</span>
+                        <span className="font-bold text-xs text-[#131B2E] truncate">{unit?.name || "Transaksi"}</span>
                         <span
-                          className={`text-[9px] px-1.5 py-0.2 rounded font-semibold ${
+                          className={`text-[9px] px-2 py-0.5 rounded-full font-bold ${
                             isIncome
-                              ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                              : "bg-[#E3F2FD] text-[#666E61]"
+                              ? "bg-[#6FFBBF]/60 text-[#005236]"
+                              : "bg-[#EAEDFF] text-[#464555]"
                           }`}
                         >
-                          {isIncome ? "INCOME" : unit?.category || unit?.unit_type}
+                          {isIncome ? "INFLOW" : unit?.category || unit?.unit_type}
                         </span>
+                        {tx.tag && (
+                          <span className="text-[9px] px-2 py-0.5 rounded-full font-bold bg-[#ACEDFF]/70 text-[#004E5C]">
+                            #{tx.tag}
+                          </span>
+                        )}
                       </div>
                       {tx.notes && (
-                        <p className="text-[11px] text-[#666E61] mt-0.5 truncate">{tx.notes}</p>
+                        <p className="text-[11px] text-[#464555] mt-0.5 truncate">{tx.notes}</p>
                       )}
-                      <span className="text-[10px] text-slate-400 block mt-0.5">{tx.date}</span>
+                      <span className="text-[10px] text-[#777587] block mt-0.5">{tx.date}</span>
                     </div>
                   </div>
 

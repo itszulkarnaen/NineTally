@@ -107,11 +107,14 @@ export interface CashflowTransaction {
   created_at: string;
 }
 
+export type WishlistStatus = 'WHEN_YAH' | 'SOON' | 'QUEUE' | 'OWNED';
+
 export interface WishlistItem {
   id: string;
   item_name: string;
   target_amount: number;
   priority: number;
+  status?: WishlistStatus;
   is_bought: boolean;
   bought_at?: string;
 }

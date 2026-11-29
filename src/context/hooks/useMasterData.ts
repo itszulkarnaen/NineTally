@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Asset, CashflowCategory, CashflowUnit, WishlistItem, CashflowTransaction } from "@/types";
+import { Asset, CashflowCategory, CashflowUnit, WishlistItem, WishlistStatus, CashflowTransaction } from "@/types";
 import { initialAssets, initialCashflowUnits, initialCategories, initialWishlists } from "@/lib/mockData";
 import { supabase, isSupabaseConfigured } from "@/lib/supabaseClient";
 import { computeAssetValues, getAssetDeletionBlocker } from "@/lib/utils";
@@ -544,16 +544,17 @@ export function useMasterData({ broadcastSync, getPeriodsMap, getTransactions }:
     return { success: true };
   };
 
-  // Wishlist Toggle
+  // Wishlist Toggle & CRUD
   const toggleWishlistBought = (wishlistId: string) => {
     const target = wishlists.find((w) => w.id === wishlistId);
     const nextBought = target ? !target.is_bought : false;
+    const nextStatus: WishlistStatus = nextBought ? "OWNED" : "QUEUE";
     const nextBoughtAt = nextBought ? new Date().toISOString() : null;
 
     setWishlists((prev) =>
       prev.map((w) =>
         w.id === wishlistId
-          ? { ...w, is_bought: nextBought, bought_at: nextBoughtAt || undefined }
+          ? { ...w, is_bought: nextBought, status: nextStatus, bought_at: nextBoughtAt || undefined }
           : w
       )
     );
@@ -563,13 +564,132 @@ export function useMasterData({ broadcastSync, getPeriodsMap, getTransactions }:
         .from("wishlists")
         .update({
           is_bought: nextBought,
+          status: nextStatus,
           bought_at: nextBoughtAt,
         })
         .eq("id", wishlistId)
         .then(({ error }) => {
-          if (error) console.error("Supabase update wishlist error:", error.message);
+          if (error) {
+            // Fallback if status column not yet migrated
+            supabase
+              .from("wishlists")
+              .update({ is_bought: nextBought, bought_at: nextBoughtAt })
+              .eq("id", wishlistId)
+              .then(() => {});
+          }
         });
     }
+  };
+
+  const createWishlist = async (input: {
+    item_name: string;
+    target_amount: number;
+    priority: number;
+    status: WishlistStatus;
+  }): Promise<{ success: boolean; message?: string }> => {
+    const cleanName = input.item_name.trim();
+    if (!cleanName) return { success: false, message: "Nama item wishlist tidak boleh kosong." };
+    const isBought = input.status === "OWNED";
+    const newItem: WishlistItem = {
+      id: `wl-${Date.now()}`,
+      item_name: cleanName,
+      target_amount: Math.round(Number(input.target_amount) || 0),
+      priority: Math.max(1, Math.round(Number(input.priority) || 1)),
+      status: input.status,
+      is_bought: isBought,
+      bought_at: isBought ? new Date().toISOString() : undefined,
+    };
+
+    if (isSupabaseConfigured) {
+      const { error } = await supabase.from("wishlists").insert({
+        id: newItem.id,
+        item_name: newItem.item_name,
+        target_amount: newItem.target_amount,
+        priority: newItem.priority,
+        status: newItem.status,
+        is_bought: newItem.is_bought,
+        bought_at: newItem.bought_at || null,
+      });
+      if (error && error.message.includes("status")) {
+        const { error: fallbackErr } = await supabase.from("wishlists").insert({
+          id: newItem.id,
+          item_name: newItem.item_name,
+          target_amount: newItem.target_amount,
+          priority: newItem.priority,
+          is_bought: newItem.is_bought,
+          bought_at: newItem.bought_at || null,
+        });
+        if (fallbackErr) return { success: false, message: fallbackErr.message };
+      } else if (error) {
+        return { success: false, message: error.message };
+      }
+    }
+
+    setWishlists((prev) => [...prev, newItem].sort((a, b) => a.priority - b.priority));
+    return { success: true };
+  };
+
+  const updateWishlist = async (
+    id: string,
+    input: Partial<Omit<WishlistItem, "id">>
+  ): Promise<{ success: boolean; message?: string }> => {
+    const target = wishlists.find((w) => w.id === id);
+    if (!target) return { success: false, message: "Item wishlist tidak ditemukan." };
+
+    const nextStatus = input.status ?? target.status ?? (target.is_bought ? "OWNED" : "QUEUE");
+    const nextBought = input.status !== undefined ? input.status === "OWNED" : (input.is_bought ?? target.is_bought);
+    const nextBoughtAt = nextBought ? (target.bought_at || new Date().toISOString()) : undefined;
+
+    const updated: WishlistItem = {
+      ...target,
+      ...input,
+      status: nextStatus,
+      is_bought: nextBought,
+      bought_at: nextBoughtAt,
+    };
+
+    if (isSupabaseConfigured) {
+      const { error } = await supabase
+        .from("wishlists")
+        .update({
+          item_name: updated.item_name,
+          target_amount: updated.target_amount,
+          priority: updated.priority,
+          status: updated.status,
+          is_bought: updated.is_bought,
+          bought_at: updated.bought_at || null,
+        })
+        .eq("id", id);
+      if (error && error.message.includes("status")) {
+        const { error: fallbackErr } = await supabase
+          .from("wishlists")
+          .update({
+            item_name: updated.item_name,
+            target_amount: updated.target_amount,
+            priority: updated.priority,
+            is_bought: updated.is_bought,
+            bought_at: updated.bought_at || null,
+          })
+          .eq("id", id);
+        if (fallbackErr) return { success: false, message: fallbackErr.message };
+      } else if (error) {
+        return { success: false, message: error.message };
+      }
+    }
+
+    setWishlists((prev) =>
+      prev.map((w) => (w.id === id ? updated : w)).sort((a, b) => a.priority - b.priority)
+    );
+    return { success: true };
+  };
+
+  const deleteWishlist = async (id: string): Promise<{ success: boolean; message?: string }> => {
+    if (isSupabaseConfigured) {
+      const { error } = await supabase.from("wishlists").delete().eq("id", id);
+      if (error) return { success: false, message: error.message };
+    }
+    setWishlists((prev) => prev.filter((w) => w.id !== id));
+    return { success: true };
   };
 
   return {
@@ -591,5 +711,8 @@ export function useMasterData({ broadcastSync, getPeriodsMap, getTransactions }:
     updateAsset,
     deleteAsset,
     toggleWishlistBought,
+    createWishlist,
+    updateWishlist,
+    deleteWishlist,
   };
 }

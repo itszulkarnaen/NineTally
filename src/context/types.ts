@@ -5,6 +5,7 @@ import {
   CashflowTransaction,
   CashflowUnit,
   WishlistItem,
+  WishlistStatus,
   PeriodStatus,
   PayrollSettings,
   SelfLoan,
@@ -105,6 +106,17 @@ export interface AppContextType {
   updateAsset: (id: string, asset: Partial<Asset>) => Promise<{ success: boolean; message?: string }>;
   deleteAsset: (id: string) => Promise<{ success: boolean; message?: string }>;
   toggleWishlistBought: (wishlistId: string) => void;
+  createWishlist: (input: {
+    item_name: string;
+    target_amount: number;
+    priority: number;
+    status: WishlistStatus;
+  }) => Promise<{ success: boolean; message?: string }>;
+  updateWishlist: (
+    id: string,
+    input: Partial<Omit<WishlistItem, "id">>
+  ) => Promise<{ success: boolean; message?: string }>;
+  deleteWishlist: (id: string) => Promise<{ success: boolean; message?: string }>;
 
   // Actions: Self-Loan (Borrow from & Repay Own Assets)
   createSelfLoan: (input: {

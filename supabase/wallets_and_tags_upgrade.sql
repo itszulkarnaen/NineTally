@@ -4,10 +4,13 @@
 -- Aman dijalankan ulang (idempotent).
 -- ==============================================================================
 
--- 1. Tambah kolom tag & wallet_id pada cashflow_transactions
+-- 1. Tambah kolom tag & wallet_id pada cashflow_transactions, serta status pada wishlists
 ALTER TABLE public.cashflow_transactions
   ADD COLUMN IF NOT EXISTS tag TEXT,
   ADD COLUMN IF NOT EXISTS wallet_id TEXT;
+
+ALTER TABLE public.wishlists
+  ADD COLUMN IF NOT EXISTS status TEXT;
 
 -- 2. Tabel master wallets (Multi-bank, e-wallet, cash)
 CREATE TABLE IF NOT EXISTS public.wallets (

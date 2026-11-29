@@ -35,20 +35,28 @@ function mapRemoteAssets(rows: Record<string, unknown>[]): Asset[] {
     const id = String(a.id ?? "");
     const meta = localMetaMap[id] || {};
     const platform =
-      a.platform !== undefined && a.platform !== null
-        ? String(a.platform)
+      a.platform !== undefined
+        ? a.platform !== null
+          ? String(a.platform)
+          : undefined
         : meta.platform;
     const unit_name =
-      a.unit_name !== undefined && a.unit_name !== null
-        ? String(a.unit_name)
+      a.unit_name !== undefined
+        ? a.unit_name !== null
+          ? String(a.unit_name)
+          : undefined
         : meta.unit_name;
     const unit_quantity =
-      a.unit_quantity !== undefined && a.unit_quantity !== null
-        ? Number(a.unit_quantity)
+      a.unit_quantity !== undefined
+        ? a.unit_quantity !== null
+          ? Number(a.unit_quantity)
+          : undefined
         : meta.unit_quantity;
     const price_per_unit =
-      a.price_per_unit !== undefined && a.price_per_unit !== null
-        ? Number(a.price_per_unit)
+      a.price_per_unit !== undefined
+        ? a.price_per_unit !== null
+          ? Number(a.price_per_unit)
+          : undefined
         : meta.price_per_unit;
 
     const base = {
@@ -281,6 +289,7 @@ export function useCloudSync({
   setWalletTransfers,
 }: UseCloudSyncOptions) {
   const [isLoaded, setIsLoaded] = useState(false);
+  const [isCloudSynced, setIsCloudSynced] = useState(!isSupabaseConfigured);
   const [cloudSyncStatus, setCloudSyncStatus] = useState<CloudSyncStatus>(
     !isSupabaseConfigured
       ? "OFFLINE"
@@ -476,7 +485,25 @@ export function useCloudSync({
 
           await syncSelfLoansWithCloud(loansRes, loanPayRes, setSelfLoans, setSelfLoanPayments);
           if (!walletsRes.error && walletsRes.data && walletsRes.data.length > 0) {
-            setWallets(mapRemoteWallets(walletsRes.data as Record<string, unknown>[]));
+            const mappedWallets = mapRemoteWallets(walletsRes.data as Record<string, unknown>[]);
+            const activePeriod =
+              (periodRes.data || []).find((p: any) => p.period_month === selectedMonth) ||
+              (periodRes.data || []).find((p: any) => p.status === "ACTIVE");
+            const periodBca = Number(activePeriod?.real_bca_balance) || 0;
+            const periodJago = Number(activePeriod?.real_jago_balance) || 0;
+
+            const syncedWallets = mappedWallets.map((w) => {
+              if (w.id === "w-bca" && w.balance === 0 && periodBca > 0) {
+                supabase.from("wallets").update({ balance: periodBca }).eq("id", "w-bca").then(() => {});
+                return { ...w, balance: periodBca };
+              }
+              if (w.id === "w-jago-main" && w.balance === 0 && periodJago > 0) {
+                supabase.from("wallets").update({ balance: periodJago }).eq("id", "w-jago-main").then(() => {});
+                return { ...w, balance: periodJago };
+              }
+              return w;
+            });
+            setWallets(syncedWallets);
           }
           if (!walletTransfersRes.error && walletTransfersRes.data) {
             setWalletTransfers(mapRemoteWalletTransfers(walletTransfersRes.data as Record<string, unknown>[]));
@@ -512,6 +539,7 @@ export function useCloudSync({
                 item_name: w.item_name,
                 target_amount: Number(w.target_amount) || 0,
                 priority: Number(w.priority) || 1,
+                status: w.status || (w.is_bought ? "OWNED" : "QUEUE"),
                 is_bought: Boolean(w.is_bought),
                 bought_at: w.bought_at || undefined,
               }))
@@ -585,6 +613,8 @@ export function useCloudSync({
         } catch (err) {
           console.warn("Supabase initial sync skipped or tables not yet created:", err);
           if (isMounted) setCloudSyncStatus("ERROR");
+        } finally {
+          if (isMounted) setIsCloudSynced(true);
         }
       }
     }
@@ -1015,7 +1045,25 @@ export function useCloudSync({
 
       await syncSelfLoansWithCloud(loansRes, loanPayRes, setSelfLoans, setSelfLoanPayments);
       if (!walletsRes.error && walletsRes.data && walletsRes.data.length > 0) {
-        setWallets(mapRemoteWallets(walletsRes.data as Record<string, unknown>[]));
+        const mappedWallets = mapRemoteWallets(walletsRes.data as Record<string, unknown>[]);
+        const activePeriod =
+          (periodRes.data || []).find((p: any) => p.period_month === selectedMonth) ||
+          (periodRes.data || []).find((p: any) => p.status === "ACTIVE");
+        const periodBca = Number(activePeriod?.real_bca_balance) || 0;
+        const periodJago = Number(activePeriod?.real_jago_balance) || 0;
+
+        const syncedWallets = mappedWallets.map((w) => {
+          if (w.id === "w-bca" && w.balance === 0 && periodBca > 0) {
+            supabase.from("wallets").update({ balance: periodBca }).eq("id", "w-bca").then(() => {});
+            return { ...w, balance: periodBca };
+          }
+          if (w.id === "w-jago-main" && w.balance === 0 && periodJago > 0) {
+            supabase.from("wallets").update({ balance: periodJago }).eq("id", "w-jago-main").then(() => {});
+            return { ...w, balance: periodJago };
+          }
+          return w;
+        });
+        setWallets(syncedWallets);
       }
       if (!walletTransfersRes.error && walletTransfersRes.data) {
         setWalletTransfers(mapRemoteWalletTransfers(walletTransfersRes.data as Record<string, unknown>[]));
@@ -1047,6 +1095,7 @@ export function useCloudSync({
             item_name: w.item_name,
             target_amount: Number(w.target_amount) || 0,
             priority: Number(w.priority) || 1,
+            status: w.status || (w.is_bought ? "OWNED" : "QUEUE"),
             is_bought: Boolean(w.is_bought),
             bought_at: w.bought_at || undefined,
           }))
@@ -1125,6 +1174,7 @@ export function useCloudSync({
 
   return {
     isLoaded,
+    isCloudSynced,
     cloudSyncStatus,
     broadcastSync,
     retryCloudSync,

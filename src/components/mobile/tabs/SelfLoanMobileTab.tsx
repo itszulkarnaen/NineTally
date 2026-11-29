@@ -78,23 +78,24 @@ export const SelfLoanMobileTab: React.FC<SelfLoanMobileTabProps> = ({ onShowToas
   return (
     <div className="space-y-3">
       {/* Header Summary Card */}
-      <div className="bg-[#FFFFFF] border border-[#EEEEEE] rounded-2xl p-4 shadow-xs space-y-3">
+      <div className="bg-[#FFFFFF] border border-[#E2E7FF] rounded-3xl p-5 shadow-[0_4px_20px_-2px_rgba(77,68,227,0.06)] space-y-3.5">
         <div className="flex items-center justify-between gap-2">
           <div>
-            <span className="text-[11px] font-medium text-[#666E61] block">
+            <span className="text-[11px] font-semibold text-[#464555] block">
               Total Utang ke Diri Sendiri
             </span>
-            <h3 className="text-lg font-black text-rose-600">
+            <h3 className="text-2xl font-extrabold text-[#BA1A1A]">
               {formatRupiah(summary.activeRemaining)}
             </h3>
-            <span className="text-[10px] text-[#666E61]">
-              {summary.activeCount} pinjaman aktif • 0% bunga
+            <span className="text-[10px] text-[#464555] font-medium">
+              • {summary.activeCount} pinjaman aktif •{" "}
+              <strong className="text-[#006E4B]">0% bunga internal</strong>
             </span>
           </div>
           <button
             type="button"
             onClick={() => setIsCreateOpen(true)}
-            className="px-3 py-2 bg-[#2196F3] hover:bg-[#1E88E5] text-white font-bold text-xs rounded-xl shadow-xs flex items-center gap-1 cursor-pointer shrink-0"
+            className="px-3.5 py-2 bg-gradient-to-r from-[#3525CD] to-[#4F46E5] text-white font-bold text-xs rounded-full shadow-xs flex items-center gap-1 cursor-pointer shrink-0"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Pinjam Aset</span>
@@ -102,7 +103,7 @@ export const SelfLoanMobileTab: React.FC<SelfLoanMobileTabProps> = ({ onShowToas
         </div>
 
         {/* Filter Pills */}
-        <div className="grid grid-cols-3 gap-1 p-1 bg-[#E3F2FD]/40 rounded-xl border border-[#EEEEEE]">
+        <div className="grid grid-cols-3 gap-1 p-1 bg-[#F2F3FF] rounded-full">
           {[
             { id: "ACTIVE" as const, label: `Aktif (${summary.activeCount})` },
             { id: "PAID" as const, label: `Lunas (${summary.paidCount})` },
@@ -112,8 +113,8 @@ export const SelfLoanMobileTab: React.FC<SelfLoanMobileTabProps> = ({ onShowToas
               key={tab.id}
               type="button"
               onClick={() => setFilter(tab.id)}
-              className={`py-1.5 text-[11px] font-bold rounded-lg transition cursor-pointer ${
-                filter === tab.id ? "bg-[#2196F3] text-white shadow-2xs" : "text-[#666E61]"
+              className={`py-1.5 text-[11px] font-bold rounded-full transition cursor-pointer ${
+                filter === tab.id ? "bg-[#FFFFFF] text-[#3525CD] shadow-xs" : "text-[#464555]"
               }`}
             >
               {tab.label}

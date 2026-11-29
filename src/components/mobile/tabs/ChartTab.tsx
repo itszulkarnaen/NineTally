@@ -23,7 +23,11 @@ export const ChartTab: React.FC<ChartTabProps> = ({
   monthTransactions = [],
   cashflowUnits = [],
 }) => {
+  const [selectedSliceName, setSelectedSliceName] = React.useState<string | null>(null);
   const totalChartValue = chartData.reduce((acc, curr) => acc + curr.value, 0);
+  const activeSlice = selectedSliceName
+    ? chartData.find((c) => c.name === selectedSliceName) || null
+    : null;
 
   const tagBreakdown = React.useMemo(() => {
     const map: Record<string, { tag: string; total: number; count: number }> = {};
@@ -41,114 +45,195 @@ export const ChartTab: React.FC<ChartTabProps> = ({
   }, [monthTransactions, cashflowUnits]);
 
   return (
-    <div className="bg-[#FFFFFF] border border-[#EEEEEE] rounded-3xl p-5 shadow-xs space-y-4">
-      <div className="flex items-start justify-between">
-        <div>
-          <h3 className="text-sm font-bold text-[#242921]">Outcome Distribution</h3>
-          <p className="text-xs text-[#666E61]">
-            Berdasarkan transaksi riil yang dicatat ({monthTransactionsCount} transaksi)
-          </p>
-        </div>
-        {chartData.length > 0 && (
-          <div className="text-right">
-            <span className="text-[10px] text-[#666E61] block">Total Realisasi</span>
-            <span className="text-xs font-bold text-[#2196F3]">
-              {formatRupiah(totalChartValue)}
-            </span>
+    <div className="space-y-4">
+      <div className="bg-[#FFFFFF] border border-[#E2E7FF] rounded-3xl p-5 shadow-[0_4px_20px_-2px_rgba(77,68,227,0.06)] space-y-4">
+        <div className="flex items-start justify-between gap-2">
+          <div>
+            <h3 className="text-base font-extrabold text-[#131B2E]">Outcome Distribution</h3>
+            <p className="text-[11px] text-[#464555]">
+              Berdasarkan transaksi riil yang dicatat ({monthTransactionsCount} transaksi)
+            </p>
           </div>
+          {chartData.length > 0 && (
+            <div className="text-right shrink-0">
+              <span className="text-[9px] font-bold uppercase tracking-wider text-[#464555] block">
+                Total Realisasi
+              </span>
+              <span className="text-sm font-extrabold text-[#3525CD]">
+                {formatRupiah(totalChartValue)}
+              </span>
+            </div>
+          )}
+        </div>
+
+        {chartData.length === 0 ? (
+          <div className="p-8 text-center bg-[#F2F3FF]/60 border border-dashed border-[#C7C4D8] rounded-2xl space-y-2">
+            <PieChartIcon className="w-8 h-8 text-[#777587] mx-auto opacity-60" />
+            <p className="text-xs font-bold text-[#131B2E]">Belum Ada Transaksi Riil</p>
+            <p className="text-[11px] text-[#464555]">
+              Grafik ini dihitung murni dari transaksi riil yang lu catat (Realisasi), bukan dari angka plafon budget.
+            </p>
+          </div>
+        ) : (
+          <>
+            {/* Donut Chart with Clickable Center Summary */}
+            <div className="relative h-60 w-full flex items-center justify-center">
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    data={chartData}
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={56}
+                    outerRadius={88}
+                    paddingAngle={2}
+                    dataKey="value"
+                    onClick={(_, index) => {
+                      const clicked = chartData[index];
+                      if (!clicked) return;
+                      setSelectedSliceName((prev) => (prev === clicked.name ? null : clicked.name));
+                    }}
+                  >
+                    {chartData.map((entry, index) => {
+                      const isSelected = activeSlice?.name === entry.name;
+                      return (
+                        <Cell
+                          key={`cell-${index}`}
+                          fill={entry.color}
+                          stroke="#FFFFFF"
+                          strokeWidth={isSelected ? 3.5 : 2}
+                          className="cursor-pointer outline-none"
+                        />
+                      );
+                    })}
+                  </Pie>
+                </PieChart>
+              </ResponsiveContainer>
+              <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center px-8">
+                {activeSlice ? (
+                  <>
+                    <span className="text-[10px] font-bold text-[#464555] truncate max-w-[110px]">
+                      {activeSlice.name}
+                    </span>
+                    <span className="text-sm font-extrabold text-[#131B2E] mt-0.5">
+                      {formatRupiah(activeSlice.value)}
+                    </span>
+                    <span className="text-[10px] font-bold text-[#00687A] bg-[#ACEDFF]/60 px-2 py-0.5 rounded-full mt-0.5">
+                      {totalChartValue > 0 ? `${((activeSlice.value / totalChartValue) * 100).toFixed(1)}%` : "0%"}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <span className="text-[9px] font-bold uppercase tracking-wider text-[#464555]">
+                      Total Pengeluaran
+                    </span>
+                    <span className="text-sm font-extrabold text-[#131B2E] mt-0.5">
+                      {formatRupiah(totalChartValue)}
+                    </span>
+                    <span className="text-[10px] font-bold text-[#3525CD]">
+                      {chartData.length} Kategori
+                    </span>
+                  </>
+                )}
+              </div>
+            </div>
+
+            {/* Clickable Pill Legend */}
+            <div className="flex flex-wrap justify-center gap-1.5">
+              {chartData.map((item) => {
+                const percent = totalChartValue > 0 ? Math.round((item.value / totalChartValue) * 100) : 0;
+                const isSelected = activeSlice?.name === item.name;
+                return (
+                  <button
+                    key={item.name}
+                    type="button"
+                    onClick={() =>
+                      setSelectedSliceName((prev) => (prev === item.name ? null : item.name))
+                    }
+                    className={`inline-flex items-center gap-1.5 text-[10px] font-semibold px-2.5 py-1 rounded-full transition cursor-pointer ${
+                      isSelected
+                        ? "bg-[#3525CD] text-white shadow-xs"
+                        : "bg-[#F2F3FF] text-[#131B2E] hover:bg-[#EAEDFF]"
+                    }`}
+                  >
+                    <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: item.color }} />
+                    <span>{item.name} ({percent}%)</span>
+                  </button>
+                );
+              })}
+            </div>
+          </>
         )}
       </div>
 
-      {chartData.length === 0 ? (
-        <div className="p-8 text-center bg-[#E3F2FD]/20 border border-dashed border-[#EEEEEE] rounded-2xl space-y-2">
-          <PieChartIcon className="w-8 h-8 text-[#666E61] mx-auto opacity-50" />
-          <p className="text-xs font-bold text-[#242921]">Belum Ada Transaksi Riil</p>
-          <p className="text-[11px] text-[#666E61]">
-            Grafik ini dihitung murni dari transaksi riil yang lu catat (Realisasi), bukan dari angka plafon budget.
-          </p>
-        </div>
-      ) : (
-        <>
-          {/* Full Solid Pie Chart (innerRadius={0}) */}
-          <div className="h-64 w-full flex items-center justify-center">
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie
-                  data={chartData}
-                  cx="50%"
-                  cy="50%"
-                  innerRadius={0}
-                  outerRadius={90}
-                  paddingAngle={1}
-                  dataKey="value"
-                >
-                  {chartData.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={entry.color} stroke="#FFFFFF" strokeWidth={2} />
-                  ))}
-                </Pie>
-                <Tooltip
-                  formatter={(val: any) => [formatRupiah(Number(val) || 0), "Nominal Realisasi"]}
-                  contentStyle={{
-                    backgroundColor: "#FFFFFF",
-                    borderColor: "#EEEEEE",
-                    borderRadius: "12px",
-                    fontSize: "11px",
-                    boxShadow: "0 2px 8px rgba(0,0,0,0.06)",
-                  }}
-                />
-              </PieChart>
-            </ResponsiveContainer>
+      {/* Rincian Per Kategori */}
+      {chartData.length > 0 && (
+        <div className="space-y-2.5">
+          <div className="flex items-center justify-between px-1">
+            <h4 className="text-sm font-extrabold text-[#131B2E]">Rincian Per Kategori</h4>
+            <span className="text-[10px] font-semibold text-[#464555]">Urut Pengeluaran Tertinggi</span>
           </div>
-
-          {/* Category Breakdown List */}
-          <div className="space-y-2 border-t border-[#EEEEEE] pt-3">
-            {chartData.map((item) => {
-              const percent = totalChartValue > 0 ? ((item.value / totalChartValue) * 100).toFixed(1) : 0;
-
+          {[...chartData]
+            .sort((a, b) => b.value - a.value)
+            .map((item) => {
+              const percent = totalChartValue > 0 ? ((item.value / totalChartValue) * 100).toFixed(1) : "0";
+              const barPct = totalChartValue > 0 ? Math.min(100, Math.round((item.value / totalChartValue) * 100)) : 0;
               return (
-                <div key={item.name} className="flex items-center justify-between text-xs">
+                <div
+                  key={item.name}
+                  className="bg-[#FFFFFF] border border-[#E2E7FF]/80 rounded-2xl p-3.5 shadow-xs space-y-2"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: item.color }} />
+                      <span className="text-xs font-bold text-[#131B2E] truncate">{item.name}</span>
+                      <span className="text-[10px] font-bold bg-[#EAEDFF] text-[#3525CD] px-2 py-0.5 rounded-full">
+                        {percent}%
+                      </span>
+                    </div>
+                    <span className="text-xs font-extrabold text-[#131B2E] shrink-0">
+                      {formatRupiah(item.value)}
+                    </span>
+                  </div>
+                  <div className="h-1.5 w-full bg-[#F2F3FF] rounded-full overflow-hidden">
+                    <div
+                      className="h-full rounded-full"
+                      style={{ width: `${barPct}%`, backgroundColor: item.color }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+        </div>
+      )}
+
+      {/* Tag Grouping Breakdown */}
+      {tagBreakdown.length > 0 && (
+        <div className="bg-[#FFFFFF] border border-[#E2E7FF] rounded-3xl p-4 shadow-xs space-y-2.5">
+          <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#464555] uppercase tracking-wider">
+            <Tag className="w-3.5 h-3.5 text-[#006E4B]" />
+            <span>Breakdown per Tag</span>
+          </div>
+          <div className="space-y-1.5">
+            {tagBreakdown.map((t) => {
+              const pct = totalChartValue > 0 ? ((t.total / totalChartValue) * 100).toFixed(1) : "0";
+              return (
+                <div key={t.tag} className="flex items-center justify-between text-xs bg-[#F2F3FF]/70 px-3 py-2 rounded-2xl">
                   <div className="flex items-center gap-2">
-                    <span className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: item.color }} />
-                    <span className="font-medium text-[#242921]">{item.name}</span>
+                    <span className="text-[10px] font-bold bg-[#6FFBBF]/60 text-[#005236] px-2.5 py-0.5 rounded-full">
+                      #{t.tag}
+                    </span>
+                    <span className="text-[10px] text-[#464555]">{t.count}x</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="text-[#666E61] font-semibold">{percent}%</span>
-                    <span className="font-bold text-[#242921]">{formatRupiah(item.value)}</span>
+                    <span className="text-[10px] text-[#464555] font-semibold">{pct}%</span>
+                    <span className="font-extrabold text-[#131B2E]">{formatRupiah(t.total)}</span>
                   </div>
                 </div>
               );
             })}
           </div>
-
-          {/* Tag Grouping Breakdown */}
-          {tagBreakdown.length > 0 && (
-            <div className="space-y-2 border-t border-[#EEEEEE] pt-3">
-              <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#666E61] uppercase tracking-wider">
-                <Tag className="w-3.5 h-3.5 text-[#10B981]" />
-                <span>Breakdown per Tag</span>
-              </div>
-              <div className="space-y-1.5">
-                {tagBreakdown.map((t) => {
-                  const pct = totalChartValue > 0 ? ((t.total / totalChartValue) * 100).toFixed(1) : "0";
-                  return (
-                    <div key={t.tag} className="flex items-center justify-between text-xs bg-[#F8FAFC] px-3 py-1.5 rounded-xl">
-                      <div className="flex items-center gap-2">
-                        <span className="text-[10px] font-bold bg-[#ECFDF5] text-[#006C49] px-2 py-0.5 rounded-full">
-                          #{t.tag}
-                        </span>
-                        <span className="text-[10px] text-[#666E61]">{t.count}x</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <span className="text-[10px] text-[#666E61] font-semibold">{pct}%</span>
-                        <span className="font-bold text-[#242921]">{formatRupiah(t.total)}</span>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-        </>
+        </div>
       )}
     </div>
   );

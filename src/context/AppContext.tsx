@@ -115,7 +115,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // Auto-sync live gold price once cloud/local assets are loaded (throttled every 15 mins)
   const hasAutoSyncedGoldRef = useRef(false);
   useEffect(() => {
-    if (!cloudSync.isLoaded || cloudSync.cloudSyncStatus === "CONNECTING") return;
+    if (!cloudSync.isLoaded || !cloudSync.isCloudSynced || cloudSync.cloudSyncStatus === "CONNECTING") return;
     if (hasAutoSyncedGoldRef.current) return;
 
     const gramAssets = latestAssetsRef.current.filter(
@@ -165,7 +165,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         // Silent background failure when offline or endpoint temporarily unavailable
       }
     })();
-  }, [cloudSync.isLoaded, cloudSync.cloudSyncStatus]);
+  }, [cloudSync.isLoaded, cloudSync.isCloudSynced, cloudSync.cloudSyncStatus]);
 
   const value: AppContextType = {
     // Data
@@ -227,6 +227,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     updateAsset: masterData.updateAsset,
     deleteAsset: masterData.deleteAsset,
     toggleWishlistBought: masterData.toggleWishlistBought,
+    createWishlist: masterData.createWishlist,
+    updateWishlist: masterData.updateWishlist,
+    deleteWishlist: masterData.deleteWishlist,
 
     // Self-Loan Actions
     createSelfLoan: selfLoansHook.createSelfLoan,

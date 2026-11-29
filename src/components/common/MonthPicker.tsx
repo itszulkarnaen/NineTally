@@ -7,6 +7,7 @@ interface MonthPickerProps {
   value: string; // Format: "YYYY-MM", e.g. "2026-11"
   onChange: (newMonth: string) => void;
   className?: string;
+  compact?: boolean;
 }
 
 const MONTH_NAMES = [
@@ -19,7 +20,7 @@ const SHORT_MONTHS = [
   "Jul", "Agu", "Sep", "Okt", "Nov", "Des"
 ];
 
-export const MonthPicker: React.FC<MonthPickerProps> = ({ value, onChange, className = "" }) => {
+export const MonthPicker: React.FC<MonthPickerProps> = ({ value, onChange, className = "", compact = false }) => {
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -82,45 +83,62 @@ export const MonthPicker: React.FC<MonthPickerProps> = ({ value, onChange, class
   return (
     <div className={`relative inline-flex items-center ${className}`} ref={containerRef}>
       {/* Container with Stepper & Trigger */}
-      <div className="flex items-center bg-[#FFFFFF] border border-[#EEEEEE] rounded-2xl p-1 shadow-xs">
-        {/* Prev Month Arrow */}
+      {compact ? (
         <button
-          onClick={() => handleStepMonth(-1)}
-          title="Bulan Sebelumnya"
-          className="p-1.5 rounded-xl hover:bg-[#E3F2FD]/60 text-[#666E61] hover:text-[#242921] transition"
-        >
-          <ChevronLeft className="w-4 h-4" />
-        </button>
-
-        {/* Month Label Popover Trigger */}
-        <button
+          type="button"
           onClick={() => {
             setBrowseYear(selectedYear);
             setIsOpen(!isOpen);
           }}
-          className="flex items-center gap-2 px-3 py-1 rounded-xl hover:bg-[#E3F2FD]/50 transition group"
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#F2F3FF] hover:bg-[#EAEDFF] border border-[#E2E7FF] transition cursor-pointer"
         >
-          <Calendar className="w-3.5 h-3.5 text-[#2196F3]" />
-          <span className="text-xs font-bold text-[#242921]">
-            {MONTH_NAMES[selectedMonthIndex]} {selectedYear}
+          <Calendar className="w-3.5 h-3.5 text-[#3525CD] shrink-0" />
+          <span className="text-xs font-bold text-[#131B2E] whitespace-nowrap">
+            {SHORT_MONTHS[selectedMonthIndex]} {selectedYear}
           </span>
-          {isCurrentMonth && (
-            <span className="text-[10px] bg-[#2196F3]/15 text-[#2196F3] font-bold px-1.5 py-0.2 rounded-full">
-              Bulan Berjalan
-            </span>
-          )}
-          <ChevronDown className={`w-3.5 h-3.5 text-[#666E61] transition-transform ${isOpen ? "rotate-180" : ""}`} />
+          <ChevronDown className={`w-3.5 h-3.5 text-[#464555] transition-transform shrink-0 ${isOpen ? "rotate-180" : ""}`} />
         </button>
+      ) : (
+        <div className="flex items-center bg-[#FFFFFF] border border-[#EEEEEE] rounded-2xl p-1 shadow-xs">
+          {/* Prev Month Arrow */}
+          <button
+            onClick={() => handleStepMonth(-1)}
+            title="Bulan Sebelumnya"
+            className="p-1.5 rounded-xl hover:bg-[#E3F2FD]/60 text-[#666E61] hover:text-[#242921] transition"
+          >
+            <ChevronLeft className="w-4 h-4" />
+          </button>
 
-        {/* Next Month Arrow */}
-        <button
-          onClick={() => handleStepMonth(1)}
-          title="Bulan Berikutnya"
-          className="p-1.5 rounded-xl hover:bg-[#E3F2FD]/60 text-[#666E61] hover:text-[#242921] transition"
-        >
-          <ChevronRight className="w-4 h-4" />
-        </button>
-      </div>
+          {/* Month Label Popover Trigger */}
+          <button
+            onClick={() => {
+              setBrowseYear(selectedYear);
+              setIsOpen(!isOpen);
+            }}
+            className="flex items-center gap-2 px-3 py-1 rounded-xl hover:bg-[#E3F2FD]/50 transition group"
+          >
+            <Calendar className="w-3.5 h-3.5 text-[#2196F3]" />
+            <span className="text-xs font-bold text-[#242921]">
+              {MONTH_NAMES[selectedMonthIndex]} {selectedYear}
+            </span>
+            {isCurrentMonth && (
+              <span className="text-[10px] bg-[#2196F3]/15 text-[#2196F3] font-bold px-1.5 py-0.2 rounded-full">
+                Bulan Berjalan
+              </span>
+            )}
+            <ChevronDown className={`w-3.5 h-3.5 text-[#666E61] transition-transform ${isOpen ? "rotate-180" : ""}`} />
+          </button>
+
+          {/* Next Month Arrow */}
+          <button
+            onClick={() => handleStepMonth(1)}
+            title="Bulan Berikutnya"
+            className="p-1.5 rounded-xl hover:bg-[#E3F2FD]/60 text-[#666E61] hover:text-[#242921] transition"
+          >
+            <ChevronRight className="w-4 h-4" />
+          </button>
+        </div>
+      )}
 
       {/* Popover Calendar Grid Modal */}
       {isOpen && (
