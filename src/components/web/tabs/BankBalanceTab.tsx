@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { useApp } from "@/context/AppContext";
 import { formatRupiah } from "@/lib/utils";
 import { CurrencyInput } from "@/components/common/CurrencyInput";
-import { Landmark, Wallet, ArrowLeftRight, Plus } from "lucide-react";
+import { Wallet, ArrowLeftRight, Plus } from "lucide-react";
 import { WalletGroup } from "@/types";
 
 export const BankBalanceTab: React.FC = () => {
@@ -34,7 +34,6 @@ export const BankBalanceTab: React.FC = () => {
   const [newWalletName, setNewWalletName] = useState("");
   const [newWalletGroup, setNewWalletGroup] = useState<WalletGroup>("BANK");
 
-  const totalLiquidCash = (currentMonthData.real_bca_balance || 0) + (currentMonthData.real_jago_balance || 0);
   const totalAllWallets = wallets.filter((w) => w.is_active).reduce((s, w) => s + w.balance, 0);
   const totalOperationalWallets = wallets
     .filter((w) => w.is_active && w.is_operational)
@@ -98,106 +97,6 @@ export const BankBalanceTab: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* Saldo Metric Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="neo-card rounded-3xl p-5 flex flex-col justify-between space-y-3">
-          <div className="flex items-start justify-between gap-2">
-            <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-2xl bg-[#E0F2FE] text-[#0284C7] flex items-center justify-center shrink-0">
-                <Landmark className="w-4 h-4" />
-              </div>
-              <div>
-                <span className="font-extrabold text-[11px] uppercase tracking-wider text-[#0284C7] block">
-                  BCA Utama
-                </span>
-                <span className="text-[11px] text-[#64748B]">Operasional Kas Harian</span>
-              </div>
-            </div>
-            <span className="text-[10px] bg-[#F2F5FF] text-[#475569] px-2.5 py-0.5 rounded-full font-bold shrink-0">
-              {selectedMonth} • UTAMA
-            </span>
-          </div>
-          <div>
-            <h3 className="text-2xl font-extrabold text-[#131B2E] font-inter">
-              {formatRupiah(currentMonthData.real_bca_balance || 0)}
-            </h3>
-            <div className="mt-2 h-1.5 w-full bg-[#F2F5FF] rounded-full overflow-hidden">
-              <div
-                className="h-full bg-[#0284C7] rounded-full"
-                style={{
-                  width:
-                    totalLiquidCash > 0
-                      ? `${Math.round(((currentMonthData.real_bca_balance || 0) / totalLiquidCash) * 100)}%`
-                      : "0%",
-                }}
-              />
-            </div>
-          </div>
-        </div>
-
-        <div className="neo-card rounded-3xl p-5 flex flex-col justify-between space-y-3">
-          <div className="flex items-start justify-between gap-2">
-            <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-2xl bg-[#ECFDF5] text-[#006C49] flex items-center justify-center shrink-0">
-                <Landmark className="w-4 h-4" />
-              </div>
-              <div>
-                <span className="font-extrabold text-[11px] uppercase tracking-wider text-[#006C49] block">
-                  Bank Jago
-                </span>
-                <span className="text-[11px] text-[#64748B]">Tabungan & Kantong Pos</span>
-              </div>
-            </div>
-            <span className="text-[10px] bg-[#F2F5FF] text-[#475569] px-2.5 py-0.5 rounded-full font-bold shrink-0">
-              {selectedMonth} • KANTONG
-            </span>
-          </div>
-          <div>
-            <h3 className="text-2xl font-extrabold text-[#131B2E] font-inter">
-              {formatRupiah(currentMonthData.real_jago_balance || 0)}
-            </h3>
-            <div className="mt-2 h-1.5 w-full bg-[#F2F5FF] rounded-full overflow-hidden">
-              <div
-                className="h-full bg-[#10B981] rounded-full"
-                style={{
-                  width:
-                    totalLiquidCash > 0
-                      ? `${Math.round(((currentMonthData.real_jago_balance || 0) / totalLiquidCash) * 100)}%`
-                      : "0%",
-                }}
-              />
-            </div>
-          </div>
-        </div>
-
-        <div className="neo-card rounded-3xl p-5 bg-gradient-to-br from-[#FFFFFF] to-[#F0F7FD] flex flex-col justify-between space-y-3">
-          <div className="flex items-start justify-between gap-2">
-            <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-2xl bg-[#E0F2FE] text-[#006194] flex items-center justify-center shrink-0">
-                <Wallet className="w-4 h-4" />
-              </div>
-              <div>
-                <span className="font-extrabold text-[11px] uppercase tracking-wider text-[#006194] block">
-                  Total Liquid Cash
-                </span>
-                <span className="text-[11px] text-[#64748B]">Siap Dibelanjakan</span>
-              </div>
-            </div>
-            <span className="text-[10px] bg-[#6CF8BB]/60 text-[#005236] px-2.5 py-0.5 rounded-full font-bold shrink-0">
-              ● Live Sync
-            </span>
-          </div>
-          <div>
-            <h3 className="text-2xl font-extrabold text-[#0284C7] font-inter">
-              {formatRupiah(totalLiquidCash)}
-            </h3>
-            <p className="text-[11px] text-[#64748B] mt-1 font-medium">
-              Konsolidasi 2 Rekening Operasional
-            </p>
-          </div>
-        </div>
-      </div>
-
       {/* Multi-Wallet & Transfer Antar Wallet (BCA, Jago Kantong, GoPay, ShopeePay, Cash) */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
         <div className="xl:col-span-7 neo-card rounded-3xl p-6 space-y-4">
@@ -268,6 +167,24 @@ export const BankBalanceTab: React.FC = () => {
           )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            {/* Total Balance Highlight Card */}
+            <div className="p-3.5 rounded-2xl bg-gradient-to-br from-[#006194] to-[#0284C7] border border-[#0284C7] text-white flex flex-col justify-between gap-2 shadow-sm">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <span className="text-xs font-extrabold block">Total Balance</span>
+                  <span className="text-[10px] font-semibold text-white/80">
+                    Operasional: {formatRupiah(totalOperationalWallets)}
+                  </span>
+                </div>
+                <div className="w-7 h-7 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
+                  <Wallet className="w-3.5 h-3.5 text-white" />
+                </div>
+              </div>
+              <span className="text-base font-extrabold font-inter">
+                {formatRupiah(totalAllWallets)}
+              </span>
+            </div>
+
             {wallets
               .filter((w) => w.is_active)
               .map((w) => {
