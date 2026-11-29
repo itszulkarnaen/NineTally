@@ -27,6 +27,7 @@ export default function MobilePage() {
     wishlists,
     wallets,
     transactions,
+    selfLoans,
     selectedMonth,
     setSelectedMonth,
     updateBankBalance,
@@ -278,6 +279,11 @@ export default function MobilePage() {
             monthTransactionsCount={monthTransactions.length}
             monthTransactions={monthTransactions}
             cashflowUnits={cashflowUnits}
+            budgetItems={budgetItems}
+            selfLoans={selfLoans}
+            selectedMonth={selectedMonth}
+            monthlyIncome={cashflowMetrics.totalIncome}
+            realTotalCash={cashflowMetrics.realTotalCash}
           />
         )}
 

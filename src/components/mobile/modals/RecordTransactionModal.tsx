@@ -191,8 +191,8 @@ export const RecordTransactionModal: React.FC<RecordTransactionModalProps> = ({
     const historical = transactions
       .filter((t) => t.cashflow_unit_id === txUnitId && t.tag)
       .map((t) => t.tag as string);
-    return Array.from(new Set([...defaults, ...historical]));
-  }, [activeUnit, transactions, txUnitId]);
+    return Array.from(new Set([...defaults, ...historical, ...(txTag ? [txTag] : [])]));
+  }, [activeUnit, transactions, txUnitId, txTag]);
 
   // Smart autocomplete suggestions for notes from historical transactions on this unit
   const noteSuggestions = useMemo(() => {
@@ -219,6 +219,8 @@ export const RecordTransactionModal: React.FC<RecordTransactionModalProps> = ({
     e.preventDefault();
     if (txNominal <= 0 || !txUnitId) return;
 
+    const finalTag = (txTag || customTagInput).trim() || undefined;
+
     onSaveTransaction(
       {
         period_id: selectedMonth,
@@ -226,7 +228,7 @@ export const RecordTransactionModal: React.FC<RecordTransactionModalProps> = ({
         amount: txNominal,
         date: txDate,
         notes: txNotes.trim() || undefined,
-        tag: txTag.trim() || undefined,
+        tag: finalTag,
         wallet_id: txWalletId || "w-bca",
       },
       txType === "EXPENSE" ? { markSettled: isSettled } : undefined,
