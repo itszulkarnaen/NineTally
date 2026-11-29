@@ -341,13 +341,22 @@ export const RecordTransactionModal: React.FC<RecordTransactionModalProps> = ({
                 <input
                   type="text"
                   placeholder={activeUnit ? `${activeUnit.name} (ketik untuk ganti...)` : "Cari pos pengeluaran..."}
-                  value={txUnitSearch}
-                  onFocus={() => setIsUnitDropdownOpen(true)}
+                  value={isUnitDropdownOpen ? txUnitSearch : (activeUnit?.name || txUnitSearch)}
+                  onFocus={() => {
+                    setTxUnitSearch("");
+                    setIsUnitDropdownOpen(true);
+                  }}
+                  onClick={() => {
+                    if (!isUnitDropdownOpen) {
+                      setTxUnitSearch("");
+                      setIsUnitDropdownOpen(true);
+                    }
+                  }}
                   onChange={(e) => {
                     setTxUnitSearch(e.target.value);
                     setIsUnitDropdownOpen(true);
                   }}
-                  className="w-full pl-9 pr-9 py-2.5 text-xs bg-[#F2F3FF] rounded-2xl text-[#131B2E] font-medium placeholder:text-[#464555] focus:outline-hidden focus:ring-2 focus:ring-[#3525CD]/30"
+                  className="w-full pl-9 pr-9 py-2.5 text-xs bg-[#F2F3FF] rounded-2xl text-[#131B2E] font-semibold placeholder:text-[#464555] focus:outline-hidden focus:ring-2 focus:ring-[#3525CD]/30"
                 />
                 {txUnitSearch ? (
                   <button
@@ -401,6 +410,7 @@ export const RecordTransactionModal: React.FC<RecordTransactionModalProps> = ({
                         <button
                           type="button"
                           key={item.id}
+                          onMouseDown={(e) => e.preventDefault()}
                           onClick={() => {
                             setTxUnitId(item.cashflow_unit_id);
                             setTxUnitSearch("");
@@ -458,13 +468,22 @@ export const RecordTransactionModal: React.FC<RecordTransactionModalProps> = ({
                 <input
                   type="text"
                   placeholder={selectedIncomeUnit ? `${selectedIncomeUnit.name} (ketik untuk ganti...)` : "Cari sumber pemasukan..."}
-                  value={txUnitSearch}
-                  onFocus={() => setIsUnitDropdownOpen(true)}
+                  value={isUnitDropdownOpen ? txUnitSearch : (selectedIncomeUnit?.name || txUnitSearch)}
+                  onFocus={() => {
+                    setTxUnitSearch("");
+                    setIsUnitDropdownOpen(true);
+                  }}
+                  onClick={() => {
+                    if (!isUnitDropdownOpen) {
+                      setTxUnitSearch("");
+                      setIsUnitDropdownOpen(true);
+                    }
+                  }}
                   onChange={(e) => {
                     setTxUnitSearch(e.target.value);
                     setIsUnitDropdownOpen(true);
                   }}
-                  className="w-full pl-9 pr-9 py-2.5 text-xs bg-[#F2F3FF] rounded-2xl text-[#131B2E] font-medium placeholder:text-[#464555] focus:outline-hidden focus:ring-2 focus:ring-[#006E4B]/30"
+                  className="w-full pl-9 pr-9 py-2.5 text-xs bg-[#F2F3FF] rounded-2xl text-[#131B2E] font-semibold placeholder:text-[#464555] focus:outline-hidden focus:ring-2 focus:ring-[#006E4B]/30"
                 />
                 <button
                   type="button"
@@ -489,6 +508,7 @@ export const RecordTransactionModal: React.FC<RecordTransactionModalProps> = ({
                         <button
                           type="button"
                           key={u.id}
+                          onMouseDown={(e) => e.preventDefault()}
                           onClick={() => {
                             setTxUnitId(u.id);
                             setTxUnitSearch("");
