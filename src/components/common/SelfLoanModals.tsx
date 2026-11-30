@@ -59,6 +59,7 @@ interface CreateSelfLoanModalProps {
   onClose: () => void;
   assets: Asset[];
   selectedMonth: string;
+  editingLoan?: SelfLoan | null;
   onCreate: (input: {
     asset_id: string;
     title: string;
@@ -68,6 +69,17 @@ interface CreateSelfLoanModalProps {
     due_date?: string;
     notes?: string;
   }) => Promise<{ success: boolean; message?: string }>;
+  onUpdate?: (
+    id: string,
+    input: {
+      title: string;
+      principal_amount: number;
+      target_bank: SelfLoanTargetBank;
+      loan_date: string;
+      due_date?: string;
+      notes?: string;
+    }
+  ) => Promise<{ success: boolean; message?: string }>;
   onError: (title: string, message: string) => void;
   onSuccess: (message: string) => void;
 }
@@ -81,20 +93,27 @@ const CreateSelfLoanForm: React.FC<
 > = ({
   borrowableAssets,
   selectedMonth,
+  editingLoan,
   onClose,
   onCreate,
+  onUpdate,
   onError,
   onSuccess,
   isSubmitting,
   setIsSubmitting,
 }) => {
-  const [assetId, setAssetId] = useState(() => borrowableAssets[0]?.id || "");
-  const [title, setTitle] = useState("");
-  const [amount, setAmount] = useState(0);
-  const [targetBank, setTargetBank] = useState<SelfLoanTargetBank>("BCA");
-  const [loanDate, setLoanDate] = useState(() => new Date().toISOString().slice(0, 10));
-  const [dueDate, setDueDate] = useState("");
-  const [notes, setNotes] = useState("");
+  const isEditing = Boolean(editingLoan);
+  const [assetId, setAssetId] = useState(() => editingLoan?.asset_id || borrowableAssets[0]?.id || "");
+  const [title, setTitle] = useState(() => editingLoan?.title || "");
+  const [amount, setAmount] = useState(() => editingLoan?.principal_amount || 0);
+  const [targetBank, setTargetBank] = useState<SelfLoanTargetBank>(
+    () => editingLoan?.target_bank || "BCA"
+  );
+  const [loanDate, setLoanDate] = useState(
+    () => editingLoan?.loan_date || new Date().toISOString().slice(0, 10)
+  );
+  const [dueDate, setDueDate] = useState(() => editingLoan?.due_date || "");
+  const [notes, setNotes] = useState(() => editingLoan?.notes || "");
 
   const effectiveAssetId = borrowableAssets.some((a) => a.id === assetId)
     ? assetId
@@ -119,31 +138,52 @@ const CreateSelfLoanForm: React.FC<
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedAsset) {
+    if (!isEditing && !selectedAsset) {
       onError("Aset Tidak Tersedia", "Pilih aset non-eksternal yang masih memiliki saldo.");
       return;
     }
 
     setIsSubmitting(true);
-    const res = await onCreate({
-      asset_id: selectedAsset.id,
-      title,
-      principal_amount: amount,
-      target_bank: targetBank,
-      loan_date: loanDate,
-      due_date: dueDate || undefined,
-      notes: notes || undefined,
-    });
+    const res =
+      isEditing && editingLoan && onUpdate
+        ? await onUpdate(editingLoan.id, {
+            title,
+            principal_amount: amount,
+            target_bank: targetBank,
+            loan_date: loanDate,
+            due_date: dueDate || undefined,
+            notes: notes || undefined,
+          })
+        : await onCreate({
+            asset_id: selectedAsset!.id,
+            title,
+            principal_amount: amount,
+            target_bank: targetBank,
+            loan_date: loanDate,
+            due_date: dueDate || undefined,
+            notes: notes || undefined,
+          });
     setIsSubmitting(false);
 
     if (!res.success) {
-      onError("Gagal Membuat Self-Loan", res.message || "Periksa kembali input pinjaman.");
+      onError(
+        isEditing ? "Gagal Memperbarui Self-Loan" : "Gagal Membuat Self-Loan",
+        res.message || "Periksa kembali input pinjaman."
+      );
       return;
     }
 
     onClose();
-    onSuccess(`Self-Loan ${formatRupiah(amount)} berhasil dicairkan ke ${targetBank}!`);
+    onSuccess(
+      isEditing
+        ? `Self-Loan '${title}' & transaksi terkait berhasil diperbarui!`
+        : `Self-Loan ${formatRupiah(amount)} berhasil dicairkan ke ${targetBank}!`
+    );
   };
+
+  const maxAllowedAmount = isEditing && editingLoan
+    ? editingLoan.principal_amount + (selectedAsset?.total_value || 0)
+    : selectedAsset?.total_value || 0;
 
   return (
     <form onSubmit={handleSubmit} className="space-y-3 text-xs">
@@ -153,11 +193,12 @@ const CreateSelfLoanForm: React.FC<
         </label>
         <select
           value={effectiveAssetId}
+          disabled={isEditing}
           onChange={(e) => {
             setAssetId(e.target.value);
             setAmount(0);
           }}
-          className="w-full bg-[#E3F2FD]/30 border border-[#EEEEEE] rounded-xl px-3 py-2 text-xs font-semibold text-[#242921]"
+          className="w-full bg-[#E3F2FD]/30 border border-[#EEEEEE] rounded-xl px-3 py-2 text-xs font-semibold text-[#242921] disabled:opacity-70"
           required
         >
           {borrowableAssets.map((a) => (
@@ -191,7 +232,7 @@ const CreateSelfLoanForm: React.FC<
           </label>
           {selectedAsset && (
             <span className="text-[10px] font-bold text-[#2196F3]">
-              Maks: {formatRupiah(selectedAsset.total_value)}
+              Maks: {formatRupiah(maxAllowedAmount)}
             </span>
           )}
         </div>
@@ -300,7 +341,13 @@ const CreateSelfLoanForm: React.FC<
           className="px-4 py-2 bg-[#2196F3] hover:bg-[#1E88E5] text-white font-semibold text-xs rounded-xl transition shadow-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
         >
           {isSubmitting && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
-          <span>{isSubmitting ? "Memproses..." : "Cairkan & Catat Loan"}</span>
+          <span>
+            {isSubmitting
+              ? "Memproses..."
+              : isEditing
+                ? "Simpan Perubahan"
+                : "Cairkan & Catat Loan"}
+          </span>
         </button>
       </div>
     </form>
@@ -312,13 +359,18 @@ export const CreateSelfLoanModal: React.FC<CreateSelfLoanModalProps> = ({
   onClose,
   assets,
   selectedMonth,
+  editingLoan,
   onCreate,
+  onUpdate,
   onError,
   onSuccess,
 }) => {
   const borrowableAssets = useMemo(
-    () => assets.filter((a) => !a.is_external && a.total_value > 0),
-    [assets]
+    () =>
+      assets.filter(
+        (a) => (!a.is_external && a.total_value > 0) || (editingLoan && a.id === editingLoan.asset_id)
+      ),
+    [assets, editingLoan]
   );
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -344,10 +396,12 @@ export const CreateSelfLoanModal: React.FC<CreateSelfLoanModalProps> = ({
         <div className="flex items-center justify-between pb-3 border-b border-[#EEEEEE]">
           <div>
             <h3 id={titleId} className="text-sm font-bold text-[#242921]">
-              Buat Self-Loan (Cairkan Aset)
+              {editingLoan ? "Edit Self-Loan" : "Buat Self-Loan (Cairkan Aset)"}
             </h3>
             <p className="text-[11px] text-[#666E61] mt-0.5">
-              Pinjam dari aset sendiri (0% bunga) — langsung cair ke Bank Balance.
+              {editingLoan
+                ? "Perubahan nominal & bank otomatis menyinkronkan Aset, Saldo & Transaksi."
+                : "Pinjam dari aset sendiri (0% bunga) — otomatis tercatat sebagai Transaksi Income."}
             </p>
           </div>
           <button
@@ -372,10 +426,13 @@ export const CreateSelfLoanModal: React.FC<CreateSelfLoanModalProps> = ({
         ) : (
           isOpen && (
             <CreateSelfLoanForm
+              key={editingLoan ? editingLoan.id : "new"}
               borrowableAssets={borrowableAssets}
               selectedMonth={selectedMonth}
+              editingLoan={editingLoan}
               onClose={onClose}
               onCreate={onCreate}
+              onUpdate={onUpdate}
               onError={onError}
               onSuccess={onSuccess}
               isSubmitting={isSubmitting}

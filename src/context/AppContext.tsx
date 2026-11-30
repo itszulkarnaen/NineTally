@@ -69,6 +69,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const selfLoansHook = useSelfLoans({
     assets: masterData.assets,
     updateAsset: masterData.updateAsset,
+    cashflowUnits: masterData.cashflowUnits,
+    wallets: walletsHook.wallets,
+    transactions: transactionsHook.transactions,
+    addTransaction: transactionsHook.addTransaction,
+    updateTransaction: transactionsHook.updateTransaction,
+    deleteTransaction: transactionsHook.deleteTransaction,
     currentMonthData: budgetPeriods.currentMonthData,
     updateBankBalance: budgetPeriods.updateBankBalance,
     broadcastSync: (payload) => broadcastSyncRef.current(payload),
@@ -233,6 +239,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     // Self-Loan Actions
     createSelfLoan: selfLoansHook.createSelfLoan,
+    updateSelfLoan: selfLoansHook.updateSelfLoan,
     repaySelfLoan: selfLoansHook.repaySelfLoan,
     deleteSelfLoan: selfLoansHook.deleteSelfLoan,
 

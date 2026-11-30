@@ -51,6 +51,46 @@ export function useBudgetPeriods({
     return null;
   };
 
+  const persistPeriodRow = (periodMonth: string, periodData: MonthPeriodData) => {
+    if (!isSupabaseConfigured) return;
+    supabase
+      .from("budget_periods")
+      .upsert({
+        period_month: periodMonth,
+        status: periodData.status,
+        salary_budget: periodData.salary_budget,
+        additional_budget: periodData.additional_budget,
+        real_bca_balance: periodData.real_bca_balance,
+        real_jago_balance: periodData.real_jago_balance,
+      })
+      .then(({ error }) => {
+        if (error) console.error("Supabase upsert period error:", error.message);
+      });
+  };
+
+  const persistBudgetItems = (periodMonth: string, items: BudgetPeriodItem[]) => {
+    if (!isSupabaseConfigured || items.length === 0) return;
+    const itemsPayload = items.map((i) => ({
+      id: i.id,
+      period_id: periodMonth,
+      cashflow_unit_id: i.cashflow_unit_id,
+      budget_amount: i.budget_amount,
+      realization_amount: i.realization_amount ?? i.budget_amount,
+      projection_amount: i.projection_amount ?? i.budget_amount,
+      actual_amount: i.actual_amount ?? i.budget_amount,
+      urgency: i.urgency,
+      is_realized: Boolean(i.is_realized),
+      notes: i.notes || null,
+      sort_order: i.sort_order,
+    }));
+    supabase
+      .from("budget_period_items")
+      .upsert(itemsPayload)
+      .then(({ error }) => {
+        if (error) console.error("Supabase upsert items error:", error.message);
+      });
+  };
+
   const addItemToCurrentMonth = (unitId: string, customAmount?: number) => {
     if (isCurrentMonthLocked) return;
 
@@ -63,36 +103,40 @@ export function useBudgetPeriods({
       finalAmount = prevNominal !== null ? prevNominal : 100000;
     }
 
+    const current = periodsMap[selectedMonth] || currentMonthData;
+    if (current.items.some((i) => i.cashflow_unit_id === unitId)) return;
+
+    const newItem: BudgetPeriodItem = {
+      id: `bi-${selectedMonth}-${Date.now()}`,
+      period_id: selectedMonth,
+      cashflow_unit_id: unitId,
+      budget_amount: finalAmount,
+      realization_amount: finalAmount,
+      projection_amount: finalAmount,
+      actual_amount: finalAmount,
+      urgency: unit.default_urgency,
+      is_realized: false,
+      sort_order: 1,
+    };
+
+    const updatedItems = [newItem, ...current.items].map((item, idx) => ({
+      ...item,
+      sort_order: idx + 1,
+    }));
+
     setPeriodsMap((prev) => {
-      const current = prev[selectedMonth] || currentMonthData;
-      if (current.items.some((i) => i.cashflow_unit_id === unitId)) return prev;
-
-      const newItem: BudgetPeriodItem = {
-        id: `bi-${selectedMonth}-${Date.now()}`,
-        period_id: selectedMonth,
-        cashflow_unit_id: unitId,
-        budget_amount: finalAmount,
-        realization_amount: finalAmount,
-        projection_amount: finalAmount,
-        actual_amount: finalAmount,
-        urgency: unit.default_urgency,
-        is_realized: false,
-        sort_order: 1,
-      };
-
-      const updatedItems = [newItem, ...current.items].map((item, idx) => ({
-        ...item,
-        sort_order: idx + 1,
-      }));
-
+      const curr = prev[selectedMonth] || currentMonthData;
       return {
         ...prev,
         [selectedMonth]: {
-          ...current,
+          ...curr,
           items: updatedItems,
         },
       };
     });
+
+    persistPeriodRow(selectedMonth, current);
+    persistBudgetItems(selectedMonth, updatedItems);
   };
 
   const copyPreviousMonthBudget = (): boolean => {
@@ -125,16 +169,20 @@ export function useBudgetPeriods({
       };
     });
 
+    const current = periodsMap[selectedMonth] || currentMonthData;
     setPeriodsMap((prev) => {
-      const current = prev[selectedMonth] || currentMonthData;
+      const curr = prev[selectedMonth] || currentMonthData;
       return {
         ...prev,
         [selectedMonth]: {
-          ...current,
+          ...curr,
           items: clonedItems,
         },
       };
     });
+
+    persistPeriodRow(selectedMonth, current);
+    persistBudgetItems(selectedMonth, clonedItems);
 
     return true;
   };
@@ -152,19 +200,31 @@ export function useBudgetPeriods({
         },
       };
     });
+
+    if (isSupabaseConfigured) {
+      supabase
+        .from("budget_period_items")
+        .delete()
+        .eq("id", itemId)
+        .then(({ error }) => {
+          if (error) console.error("Supabase delete budget item error:", error.message);
+        });
+    }
   };
 
   const updateItemBudgetAmount = (itemId: string, newBudget: number) => {
     if (isCurrentMonthLocked) return;
 
+    const current = periodsMap[selectedMonth] || currentMonthData;
+    const targetItem = current.items.find((i) => i.id === itemId);
+    const targetUnit = targetItem
+      ? cashflowUnits.find((u) => u.id === targetItem.cashflow_unit_id)
+      : undefined;
+    const isIncomeUnit = targetUnit?.unit_type === "INCOME";
+    const nextMonth = getNextMonthKey(selectedMonth);
+
     setPeriodsMap((prev) => {
-      const current = prev[selectedMonth] || currentMonthData;
-      const targetItem = current.items.find((i) => i.id === itemId);
-      const targetUnit = targetItem
-        ? cashflowUnits.find((u) => u.id === targetItem.cashflow_unit_id)
-        : undefined;
-      const isIncomeUnit = targetUnit?.unit_type === "INCOME";
-      const nextMonth = getNextMonthKey(selectedMonth);
+      const curr = prev[selectedMonth] || currentMonthData;
       const existingNext = prev[nextMonth] || {
         period_month: nextMonth,
         status: "PLANNING" as const,
@@ -178,8 +238,8 @@ export function useBudgetPeriods({
       return {
         ...prev,
         [selectedMonth]: {
-          ...current,
-          items: current.items.map((i) =>
+          ...curr,
+          items: curr.items.map((i) =>
             i.id === itemId
               ? {
                   ...i,
@@ -201,21 +261,43 @@ export function useBudgetPeriods({
           : {}),
       };
     });
+
+    if (isSupabaseConfigured) {
+      supabase
+        .from("budget_period_items")
+        .update({
+          budget_amount: newBudget,
+          realization_amount: newBudget,
+          projection_amount: newBudget,
+          actual_amount: newBudget,
+        })
+        .eq("id", itemId)
+        .then(({ error }) => {
+          if (error) console.error("Supabase update item budget error:", error.message);
+        });
+    }
   };
 
   const updateMonthIncome = (salaryBudget: number, additionalBudget: number) => {
     if (isCurrentMonthLocked) return;
 
+    const current = periodsMap[selectedMonth] || currentMonthData;
     setPeriodsMap((prev) => {
-      const current = prev[selectedMonth] || currentMonthData;
+      const curr = prev[selectedMonth] || currentMonthData;
       return {
         ...prev,
         [selectedMonth]: {
-          ...current,
+          ...curr,
           salary_budget: salaryBudget,
           additional_budget: additionalBudget,
         },
       };
+    });
+
+    persistPeriodRow(selectedMonth, {
+      ...current,
+      salary_budget: salaryBudget,
+      additional_budget: additionalBudget,
     });
 
     broadcastSync({

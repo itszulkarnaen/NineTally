@@ -9,6 +9,7 @@ import {
   CheckCircle2,
   Clock,
   Trash2,
+  Pencil,
   ChevronDown,
   ChevronUp,
   AlertCircle,
@@ -28,12 +29,14 @@ export const SelfLoanMobileTab: React.FC<SelfLoanMobileTabProps> = ({ onShowToas
     selfLoanPayments,
     selectedMonth,
     createSelfLoan,
+    updateSelfLoan,
     repaySelfLoan,
     deleteSelfLoan,
   } = useApp();
 
   const [filter, setFilter] = useState<"ACTIVE" | "PAID" | "ALL">("ACTIVE");
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [editingLoan, setEditingLoan] = useState<SelfLoan | null>(null);
   const [repayLoan, setRepayLoan] = useState<SelfLoan | null>(null);
   const [pendingDelete, setPendingDelete] = useState<SelfLoan | null>(null);
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
@@ -180,16 +183,24 @@ export const SelfLoanMobileTab: React.FC<SelfLoanMobileTabProps> = ({ onShowToas
                   </p>
                 </div>
 
-                {isPaid && (
+                <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setEditingLoan(loan)}
+                    className="p-1.5 rounded-lg text-slate-400 hover:text-[#3525CD] hover:bg-[#F2F3FF] cursor-pointer"
+                    title="Edit Self-Loan"
+                  >
+                    <Pencil className="w-3.5 h-3.5" />
+                  </button>
                   <button
                     type="button"
                     onClick={() => setPendingDelete(loan)}
-                    className="p-1 text-slate-400 hover:text-rose-600 cursor-pointer"
-                    title="Hapus riwayat"
+                    className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
+                    title="Hapus Self-Loan"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
-                )}
+                </div>
               </div>
 
               <div className="flex items-center justify-between text-xs">
@@ -279,11 +290,16 @@ export const SelfLoanMobileTab: React.FC<SelfLoanMobileTabProps> = ({ onShowToas
 
       {/* Modals */}
       <CreateSelfLoanModal
-        isOpen={isCreateOpen}
-        onClose={() => setIsCreateOpen(false)}
+        isOpen={isCreateOpen || Boolean(editingLoan)}
+        onClose={() => {
+          setIsCreateOpen(false);
+          setEditingLoan(null);
+        }}
         assets={assets}
         selectedMonth={selectedMonth}
+        editingLoan={editingLoan}
         onCreate={createSelfLoan}
+        onUpdate={updateSelfLoan}
         onError={showError}
         onSuccess={onShowToast}
       />
@@ -303,7 +319,9 @@ export const SelfLoanMobileTab: React.FC<SelfLoanMobileTabProps> = ({ onShowToas
         title="Hapus Riwayat Self-Loan?"
         message={
           pendingDelete
-            ? `Yakin mau menghapus riwayat '${pendingDelete.title}'?`
+            ? pendingDelete.remaining_amount > 0
+              ? `Hapus '${pendingDelete.title}'? Sisa pokok ${formatRupiah(pendingDelete.remaining_amount)} akan dikembalikan ke aset ${pendingDelete.asset_name} & transaksi terkait ikut dihapus.`
+              : `Yakin mau menghapus riwayat '${pendingDelete.title}'?`
             : ""
         }
         onConfirm={confirmDelete}

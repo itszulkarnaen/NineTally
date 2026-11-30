@@ -128,6 +128,17 @@ export interface AppContextType {
     due_date?: string;
     notes?: string;
   }) => Promise<{ success: boolean; message?: string }>;
+  updateSelfLoan: (
+    id: string,
+    input: {
+      title: string;
+      principal_amount: number;
+      target_bank: SelfLoanTargetBank;
+      loan_date: string;
+      due_date?: string;
+      notes?: string;
+    }
+  ) => Promise<{ success: boolean; message?: string }>;
   repaySelfLoan: (input: {
     loan_id: string;
     amount: number;

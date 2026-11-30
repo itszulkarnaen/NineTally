@@ -1,7 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { Asset, SelfLoan, SelfLoanPayment, SelfLoanTargetBank } from "@/types";
+import {
+  Asset,
+  CashflowTransaction,
+  CashflowUnit,
+  SelfLoan,
+  SelfLoanPayment,
+  SelfLoanTargetBank,
+  Wallet,
+} from "@/types";
 import { supabase, isSupabaseConfigured } from "@/lib/supabaseClient";
 import { applyAssetLoanDisbursement, applyAssetLoanRepayment } from "@/lib/utils";
 import { MonthPeriodData } from "../types";
@@ -9,9 +17,58 @@ import { MonthPeriodData } from "../types";
 interface UseSelfLoansOptions {
   assets: Asset[];
   updateAsset: (id: string, asset: Partial<Asset>) => Promise<{ success: boolean; message?: string }>;
+  cashflowUnits: CashflowUnit[];
+  wallets: Wallet[];
+  transactions: CashflowTransaction[];
+  addTransaction: (
+    tx: Omit<CashflowTransaction, "id" | "created_at">,
+    options?: { markSettled?: boolean }
+  ) => void;
+  updateTransaction: (
+    txId: string,
+    data: Partial<Omit<CashflowTransaction, "id" | "created_at">>,
+    options?: { markSettled?: boolean }
+  ) => void;
+  deleteTransaction: (txId: string) => void;
   currentMonthData: MonthPeriodData;
   updateBankBalance: (bcaBalance: number, jagoBalance: number) => void;
   broadcastSync: (payload: Record<string, unknown>) => void;
+}
+
+function resolveLoanIncomeUnitId(cashflowUnits: CashflowUnit[]): string | null {
+  const incomeUnits = cashflowUnits.filter((u) => u.unit_type === "INCOME" && u.is_active);
+  const preferred = incomeUnits.find((u) =>
+    /self-loan|pinjaman|lainnya/i.test(u.name)
+  );
+  return preferred?.id || incomeUnits[0]?.id || null;
+}
+
+function resolveLoanWalletId(targetBank: SelfLoanTargetBank, wallets: Wallet[]): string {
+  if (targetBank === "JAGO") {
+    const jago = wallets.find(
+      (w) => w.is_active && w.is_operational && w.name.toLowerCase().includes("jago")
+    );
+    return jago?.id || "w-jago-main";
+  }
+  return "w-bca";
+}
+
+function findLinkedLoanTransaction(
+  loan: SelfLoan,
+  transactions: CashflowTransaction[]
+): CashflowTransaction | undefined {
+  const expectedNote = `Self-Loan: ${loan.title}`;
+  return (
+    transactions.find(
+      (t) => t.tag === "Self-Loan" && t.notes === expectedNote && t.date === loan.loan_date
+    ) ||
+    transactions.find(
+      (t) =>
+        t.tag === "Self-Loan" &&
+        t.date === loan.loan_date &&
+        t.amount === loan.principal_amount
+    )
+  );
 }
 
 const isMissingSelfLoansTableError = (err: { code?: string; message?: string }) =>
@@ -38,6 +95,12 @@ function formatSelfLoanDbError(
 export function useSelfLoans({
   assets,
   updateAsset,
+  cashflowUnits,
+  wallets,
+  transactions,
+  addTransaction,
+  updateTransaction,
+  deleteTransaction,
   currentMonthData,
   updateBankBalance,
   broadcastSync,
@@ -139,14 +202,184 @@ export function useSelfLoans({
       return assetRes;
     }
 
-    // 2. Credit operational bank balance for the active month
-    const nextBca =
-      (currentMonthData.real_bca_balance || 0) + (input.target_bank === "BCA" ? amount : 0);
-    const nextJago =
-      (currentMonthData.real_jago_balance || 0) + (input.target_bank === "JAGO" ? amount : 0);
-    updateBankBalance(nextBca, nextJago);
+    // 2. Record as INCOME transaction & credit operational wallet/bank balance
+    const incomeUnitId = resolveLoanIncomeUnitId(cashflowUnits);
+    const walletId = resolveLoanWalletId(input.target_bank, wallets);
+    if (incomeUnitId) {
+      addTransaction({
+        period_id: input.loan_date.slice(0, 7),
+        cashflow_unit_id: incomeUnitId,
+        amount,
+        date: input.loan_date,
+        notes: `Self-Loan: ${cleanTitle}`,
+        tag: "Self-Loan",
+        wallet_id: walletId,
+      });
+      if (input.target_bank === "JAGO") {
+        updateBankBalance(
+          currentMonthData.real_bca_balance || 0,
+          (currentMonthData.real_jago_balance || 0) + amount
+        );
+      }
+    } else {
+      const nextBca =
+        (currentMonthData.real_bca_balance || 0) + (input.target_bank === "BCA" ? amount : 0);
+      const nextJago =
+        (currentMonthData.real_jago_balance || 0) + (input.target_bank === "JAGO" ? amount : 0);
+      updateBankBalance(nextBca, nextJago);
+    }
 
     setSelfLoans((prev) => [newLoan, ...prev]);
+    broadcastSync({ type: "SELF_LOAN_CHANGED" });
+    return { success: true };
+  };
+
+  const updateSelfLoan = async (
+    id: string,
+    input: {
+      title: string;
+      principal_amount: number;
+      target_bank: SelfLoanTargetBank;
+      loan_date: string;
+      due_date?: string;
+      notes?: string;
+    }
+  ): Promise<{ success: boolean; message?: string }> => {
+    const oldLoan = selfLoans.find((l) => l.id === id);
+    if (!oldLoan) {
+      return { success: false, message: "Data Self-Loan tidak ditemukan." };
+    }
+
+    const cleanTitle = input.title.trim();
+    const amount = Math.round(Number(input.principal_amount) || 0);
+    if (!cleanTitle) {
+      return { success: false, message: "Nama/keperluan Self-Loan tidak boleh kosong." };
+    }
+    if (amount <= 0) {
+      return { success: false, message: "Nominal pinjaman harus lebih besar dari Rp 0." };
+    }
+    if (amount < oldLoan.paid_amount) {
+      return {
+        success: false,
+        message: `Nominal pokok tidak boleh lebih kecil dari yang sudah dicicil (${oldLoan.paid_amount.toLocaleString("id-ID")}).`,
+      };
+    }
+
+    const deltaPrincipal = amount - oldLoan.principal_amount;
+    const asset = assets.find((a) => a.id === oldLoan.asset_id);
+    if (deltaPrincipal > 0 && asset && deltaPrincipal > asset.total_value) {
+      return {
+        success: false,
+        message: `Tambahan pinjaman melebihi nilai aset '${asset.name}' yang tersedia.`,
+      };
+    }
+
+    let nextDisbursedUnits = oldLoan.disbursed_units;
+    let assetPatch: Partial<Asset> | null = null;
+    if (asset && deltaPrincipal !== 0) {
+      if (deltaPrincipal > 0) {
+        const res = applyAssetLoanDisbursement(asset, deltaPrincipal);
+        assetPatch = res.patch;
+        if (res.unitsSold !== undefined) {
+          nextDisbursedUnits = Number(((oldLoan.disbursed_units || 0) + res.unitsSold).toFixed(4));
+        }
+      } else {
+        const res = applyAssetLoanRepayment(asset, Math.abs(deltaPrincipal));
+        assetPatch = res.patch;
+        if (res.unitsRestored !== undefined && oldLoan.disbursed_units !== undefined) {
+          nextDisbursedUnits = Math.max(
+            0,
+            Number((oldLoan.disbursed_units - res.unitsRestored).toFixed(4))
+          );
+        }
+      }
+    }
+
+    const newRemaining = Math.max(0, amount - oldLoan.paid_amount);
+    const newStatus = newRemaining === 0 ? "PAID" : "ACTIVE";
+    const updatedLoan: SelfLoan = {
+      ...oldLoan,
+      title: cleanTitle,
+      principal_amount: amount,
+      remaining_amount: newRemaining,
+      disbursed_units: nextDisbursedUnits,
+      target_bank: input.target_bank,
+      status: newStatus,
+      loan_date: input.loan_date,
+      due_date: input.due_date?.trim() || undefined,
+      notes: input.notes?.trim() || undefined,
+    };
+
+    if (isSupabaseConfigured) {
+      try {
+        const { error } = await supabase
+          .from("self_loans")
+          .update({
+            title: updatedLoan.title,
+            principal_amount: updatedLoan.principal_amount,
+            remaining_amount: updatedLoan.remaining_amount,
+            disbursed_units: updatedLoan.disbursed_units ?? null,
+            target_bank: updatedLoan.target_bank,
+            status: updatedLoan.status,
+            loan_date: updatedLoan.loan_date,
+            due_date: updatedLoan.due_date || null,
+            notes: updatedLoan.notes || null,
+          })
+          .eq("id", id);
+
+        if (error) {
+          return {
+            success: false,
+            message: formatSelfLoanDbError(error, "Gagal memperbarui Self-Loan di database"),
+          };
+        }
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : "Gagal menghubungi server";
+        return { success: false, message: `Koneksi database bermasalah: ${msg}` };
+      }
+    }
+
+    if (asset && assetPatch) {
+      const assetRes = await updateAsset(asset.id, assetPatch);
+      if (!assetRes.success) return assetRes;
+    }
+
+    // Sync linked transaction
+    const linkedTx = findLinkedLoanTransaction(oldLoan, transactions);
+    const newWalletId = resolveLoanWalletId(input.target_bank, wallets);
+    const incomeUnitId = resolveLoanIncomeUnitId(cashflowUnits);
+    if (linkedTx) {
+      updateTransaction(linkedTx.id, {
+        period_id: input.loan_date.slice(0, 7),
+        amount,
+        date: input.loan_date,
+        notes: `Self-Loan: ${cleanTitle}`,
+        tag: "Self-Loan",
+        wallet_id: newWalletId,
+      });
+    } else if (incomeUnitId) {
+      addTransaction({
+        period_id: input.loan_date.slice(0, 7),
+        cashflow_unit_id: incomeUnitId,
+        amount,
+        date: input.loan_date,
+        notes: `Self-Loan: ${cleanTitle}`,
+        tag: "Self-Loan",
+        wallet_id: newWalletId,
+      });
+    }
+
+    // Sync JAGO period field if JAGO was involved
+    if (oldLoan.target_bank === "JAGO" || input.target_bank === "JAGO") {
+      const revertOldJago = oldLoan.target_bank === "JAGO" ? -oldLoan.principal_amount : 0;
+      const applyNewJago = input.target_bank === "JAGO" ? amount : 0;
+      updateBankBalance(
+        currentMonthData.real_bca_balance || 0,
+        Math.max(0, (currentMonthData.real_jago_balance || 0) + revertOldJago + applyNewJago)
+      );
+    }
+
+    setSelfLoans((prev) => prev.map((l) => (l.id === id ? updatedLoan : l)));
     broadcastSync({ type: "SELF_LOAN_CHANGED" });
     return { success: true };
   };
@@ -281,15 +514,10 @@ export function useSelfLoans({
     if (!loan) {
       return { success: false, message: "Data Self-Loan tidak ditemukan." };
     }
-    if (loan.status === "ACTIVE" && loan.remaining_amount > 0) {
-      return {
-        success: false,
-        message: `Pinjaman '${loan.title}' masih aktif. Lunasi sisa utang terlebih dahulu sebelum menghapus riwayat ini.`,
-      };
-    }
 
     if (isSupabaseConfigured) {
       try {
+        await supabase.from("self_loan_payments").delete().eq("loan_id", id);
         const { error } = await supabase.from("self_loans").delete().eq("id", id);
         if (error) {
           return {
@@ -301,6 +529,27 @@ export function useSelfLoans({
         const msg = err instanceof Error ? err.message : "Gagal menghubungi server";
         return { success: false, message: `Koneksi database bermasalah: ${msg}` };
       }
+    }
+
+    // Revert asset & linked transaction if loan still has unpaid principal
+    if (loan.remaining_amount > 0) {
+      const asset = assets.find((a) => a.id === loan.asset_id);
+      if (asset) {
+        const { patch } = applyAssetLoanRepayment(asset, loan.remaining_amount);
+        await updateAsset(asset.id, patch);
+      }
+    }
+
+    const linkedTx = findLinkedLoanTransaction(loan, transactions);
+    if (linkedTx) {
+      deleteTransaction(linkedTx.id);
+    }
+
+    if (loan.remaining_amount > 0 && loan.target_bank === "JAGO") {
+      updateBankBalance(
+        currentMonthData.real_bca_balance || 0,
+        Math.max(0, (currentMonthData.real_jago_balance || 0) - loan.remaining_amount)
+      );
     }
 
     setSelfLoans((prev) => prev.filter((l) => l.id !== id));
@@ -315,6 +564,7 @@ export function useSelfLoans({
     selfLoanPayments,
     setSelfLoanPayments,
     createSelfLoan,
+    updateSelfLoan,
     repaySelfLoan,
     deleteSelfLoan,
   };

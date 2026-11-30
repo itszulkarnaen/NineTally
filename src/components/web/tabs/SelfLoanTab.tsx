@@ -9,6 +9,7 @@ import {
   CheckCircle2,
   Clock,
   Trash2,
+  Pencil,
   ChevronDown,
   ChevronUp,
   ArrowDownLeft,
@@ -35,12 +36,14 @@ export const SelfLoanTab: React.FC<SelfLoanTabProps> = ({
     selfLoanPayments,
     selectedMonth,
     createSelfLoan,
+    updateSelfLoan,
     repaySelfLoan,
     deleteSelfLoan,
   } = useApp();
 
   const [statusFilter, setStatusFilter] = useState<"ALL" | "ACTIVE" | "PAID">("ALL");
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [editingLoan, setEditingLoan] = useState<SelfLoan | null>(null);
   const [repayTargetLoan, setRepayTargetLoan] = useState<SelfLoan | null>(null);
   const [pendingDeleteLoan, setPendingDeleteLoan] = useState<SelfLoan | null>(null);
   const [expandedLoanIds, setExpandedLoanIds] = useState<Record<string, boolean>>({});
@@ -255,16 +258,24 @@ export const SelfLoanTab: React.FC<SelfLoanTabProps> = ({
                         </div>
                       </div>
 
-                      {isPaid && (
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => setEditingLoan(loan)}
+                          className="p-2 rounded-full text-slate-400 hover:text-[#006194] hover:bg-[#E0F2FE]/60 transition cursor-pointer"
+                          title="Edit Self-Loan"
+                        >
+                          <Pencil className="w-4 h-4" />
+                        </button>
                         <button
                           type="button"
                           onClick={() => setPendingDeleteLoan(loan)}
-                          className="p-2 rounded-full text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer shrink-0"
-                          title="Hapus riwayat pinjaman lunas"
+                          className="p-2 rounded-full text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer"
+                          title="Hapus Self-Loan"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
-                      )}
+                      </div>
                     </div>
 
                     {/* Source & Target Pill Bar */}
@@ -483,11 +494,16 @@ export const SelfLoanTab: React.FC<SelfLoanTabProps> = ({
 
       {/* Modals */}
       <CreateSelfLoanModal
-        isOpen={isCreateOpen}
-        onClose={() => setIsCreateOpen(false)}
+        isOpen={isCreateOpen || Boolean(editingLoan)}
+        onClose={() => {
+          setIsCreateOpen(false);
+          setEditingLoan(null);
+        }}
         assets={assets}
         selectedMonth={selectedMonth}
+        editingLoan={editingLoan}
         onCreate={createSelfLoan}
+        onUpdate={updateSelfLoan}
         onError={(title, message) => setValidationAlert({ title, message })}
         onSuccess={showToast}
       />
@@ -507,7 +523,9 @@ export const SelfLoanTab: React.FC<SelfLoanTabProps> = ({
         title="Hapus Riwayat Self-Loan?"
         message={
           pendingDeleteLoan
-            ? `Yakin mau menghapus riwayat pinjaman lunas '${pendingDeleteLoan.title}'? (Nilai aset dan saldo bank tidak akan diubah).`
+            ? pendingDeleteLoan.remaining_amount > 0
+              ? `Hapus '${pendingDeleteLoan.title}'? Sisa pokok ${formatRupiah(pendingDeleteLoan.remaining_amount)} akan dikembalikan ke aset ${pendingDeleteLoan.asset_name} dan transaksi terkait ikut dihapus.`
+              : `Yakin mau menghapus riwayat pinjaman lunas '${pendingDeleteLoan.title}'? (Nilai aset dan saldo bank tidak akan diubah).`
             : ""
         }
         onConfirm={confirmDelete}
