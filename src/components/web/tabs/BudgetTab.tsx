@@ -19,11 +19,16 @@ import {
   ChevronDown,
   ChevronUp,
   Settings2,
+  X,
 } from "lucide-react";
+import { UnitType, UrgencyLevel } from "@/types";
 
 export const BudgetTab: React.FC = () => {
   const {
     cashflowUnits,
+    categories,
+    assets,
+    createCashflowUnit,
     selectedMonth,
     currentMonthData,
     addItemToCurrentMonth,
@@ -44,6 +49,48 @@ export const BudgetTab: React.FC = () => {
   const [isCopiedToast, setIsCopiedToast] = useState(false);
   const [isDragOver, setIsDragOver] = useState(false);
   const [pendingRemoveItem, setPendingRemoveItem] = useState<{ id: string; name: string } | null>(null);
+
+  // Quick-create CF Item directly in Budgeting
+  const [isNewUnitOpen, setIsNewUnitOpen] = useState(false);
+  const [newUnitName, setNewUnitName] = useState("");
+  const [newUnitType, setNewUnitType] = useState<UnitType>("EXPENSE");
+  const [newUnitCategory, setNewUnitCategory] = useState("");
+  const [newUnitAssetId, setNewUnitAssetId] = useState("");
+  const [newUnitUrgency, setNewUnitUrgency] = useState<UrgencyLevel>("NORMAL");
+  const [newUnitBudget, setNewUnitBudget] = useState<number>(100000);
+  const [newUnitError, setNewUnitError] = useState<string | null>(null);
+  const [isCreatingUnit, setIsCreatingUnit] = useState(false);
+
+  const handleQuickCreateUnit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setNewUnitError(null);
+    setIsCreatingUnit(true);
+
+    const catCode =
+      newUnitType === "EXPENSE" ? newUnitCategory || categories[0]?.code : undefined;
+    const assetId =
+      newUnitType === "ASSET" ? newUnitAssetId || assets[0]?.id : undefined;
+
+    const res = await createCashflowUnit({
+      code: "",
+      name: newUnitName,
+      unit_type: newUnitType,
+      category: catCode,
+      default_urgency: newUnitUrgency,
+      linked_asset_id: assetId,
+    });
+    setIsCreatingUnit(false);
+
+    if (!res.success || !res.createdUnit) {
+      setNewUnitError(res.message || "Gagal membuat CF Item baru.");
+      return;
+    }
+
+    addItemToCurrentMonth(res.createdUnit.id, newUnitBudget, res.createdUnit);
+    setNewUnitName("");
+    setNewUnitBudget(100000);
+    setIsNewUnitOpen(false);
+  };
 
   const prevMonthKey = getPreviousMonthKey(selectedMonth);
   const nextMonthKey = getNextMonthKey(selectedMonth);
@@ -593,10 +640,131 @@ export const BudgetTab: React.FC = () => {
             <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#131B2E]">
               Available Master
             </h3>
-            <span className="text-[10px] font-bold bg-[#6CF8BB]/60 px-2.5 py-0.5 rounded-full text-[#005236] shrink-0">
-              {availableUnits.length} Siap Pakai
-            </span>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <span className="text-[10px] font-bold bg-[#6CF8BB]/60 px-2 py-0.5 rounded-full text-[#005236]">
+                {availableUnits.length}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsNewUnitOpen((v) => !v);
+                  setNewUnitError(null);
+                }}
+                className="px-2.5 py-1 rounded-full bg-[#006194] hover:bg-[#0284C7] text-white text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer transition"
+              >
+                {isNewUnitOpen ? <X className="w-3 h-3" /> : <Plus className="w-3 h-3" />}
+                <span>{isNewUnitOpen ? "Tutup" : "CF Baru"}</span>
+              </button>
+            </div>
           </div>
+
+          {isNewUnitOpen && (
+            <form
+              onSubmit={handleQuickCreateUnit}
+              className="p-3 rounded-2xl bg-[#F0F7FD] border border-[#BAE6FD] space-y-2.5 text-xs"
+            >
+              <div>
+                <label className="text-[10px] font-bold text-[#0369A1] block mb-1">
+                  Nama CF Item *
+                </label>
+                <input
+                  type="text"
+                  value={newUnitName}
+                  onChange={(e) => setNewUnitName(e.target.value)}
+                  placeholder="misal: Kopi, Bensin, Gym..."
+                  className="w-full bg-white border border-[#CBD5E1] rounded-xl px-2.5 py-1.5 text-xs text-[#131B2E]"
+                  required
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="text-[10px] font-bold text-[#0369A1] block mb-1">Tipe</label>
+                  <select
+                    value={newUnitType}
+                    onChange={(e) => setNewUnitType(e.target.value as UnitType)}
+                    className="w-full bg-white border border-[#CBD5E1] rounded-xl px-2 py-1.5 text-[11px] font-semibold text-[#131B2E]"
+                  >
+                    <option value="EXPENSE">Expense</option>
+                    <option value="ASSET">Saving / Aset</option>
+                    <option value="INCOME">Income</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="text-[10px] font-bold text-[#0369A1] block mb-1">Urgensi</label>
+                  <select
+                    value={newUnitUrgency}
+                    onChange={(e) => setNewUnitUrgency(e.target.value as UrgencyLevel)}
+                    className="w-full bg-white border border-[#CBD5E1] rounded-xl px-2 py-1.5 text-[11px] font-semibold text-[#131B2E]"
+                  >
+                    <option value="HIGHEST">Highest</option>
+                    <option value="HIGH">High</option>
+                    <option value="NORMAL">Normal</option>
+                    <option value="LOW">Low</option>
+                  </select>
+                </div>
+              </div>
+
+              {newUnitType === "EXPENSE" && categories.length > 0 && (
+                <div>
+                  <label className="text-[10px] font-bold text-[#0369A1] block mb-1">Kategori</label>
+                  <select
+                    value={newUnitCategory || categories[0]?.code || ""}
+                    onChange={(e) => setNewUnitCategory(e.target.value)}
+                    className="w-full bg-white border border-[#CBD5E1] rounded-xl px-2 py-1.5 text-[11px] font-semibold text-[#131B2E]"
+                  >
+                    {categories.map((c) => (
+                      <option key={c.id} value={c.code}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              {newUnitType === "ASSET" && assets.length > 0 && (
+                <div>
+                  <label className="text-[10px] font-bold text-[#0369A1] block mb-1">
+                    Aset Terhubung
+                  </label>
+                  <select
+                    value={newUnitAssetId || assets[0]?.id || ""}
+                    onChange={(e) => setNewUnitAssetId(e.target.value)}
+                    className="w-full bg-white border border-[#CBD5E1] rounded-xl px-2 py-1.5 text-[11px] font-semibold text-[#131B2E]"
+                  >
+                    {assets.map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {a.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              <div>
+                <label className="text-[10px] font-bold text-[#0369A1] block mb-1">
+                  Nominal Budget ({selectedMonth})
+                </label>
+                <CurrencyInput
+                  value={newUnitBudget}
+                  onChange={setNewUnitBudget}
+                  textAlign="right"
+                />
+              </div>
+
+              {newUnitError && (
+                <p className="text-[10px] font-bold text-rose-600">{newUnitError}</p>
+              )}
+
+              <button
+                type="submit"
+                disabled={isCreatingUnit}
+                className="w-full py-1.5 rounded-xl bg-[#006194] hover:bg-[#0284C7] text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+              >
+                {isCreatingUnit ? "Menyimpan..." : "Buat & Masukkan ke Budget"}
+              </button>
+            </form>
+          )}
 
           <div className="max-h-[380px] overflow-y-auto pr-1">
             {availableUnits.length === 0 ? (

@@ -91,10 +91,14 @@ export function useBudgetPeriods({
       });
   };
 
-  const addItemToCurrentMonth = (unitId: string, customAmount?: number) => {
+  const addItemToCurrentMonth = (
+    unitId: string,
+    customAmount?: number,
+    unitOverride?: CashflowUnit
+  ) => {
     if (isCurrentMonthLocked) return;
 
-    const unit = cashflowUnits.find((u) => u.id === unitId);
+    const unit = unitOverride || cashflowUnits.find((u) => u.id === unitId);
     if (!unit) return;
 
     let finalAmount = customAmount;

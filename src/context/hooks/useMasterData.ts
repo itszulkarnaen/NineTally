@@ -22,7 +22,7 @@ export function useMasterData({ broadcastSync, getPeriodsMap, getTransactions }:
   // Master Data: Create Cashflow Unit
   const createCashflowUnit = async (
     unit: Omit<CashflowUnit, "id" | "is_active">
-  ): Promise<{ success: boolean; message?: string }> => {
+  ): Promise<{ success: boolean; message?: string; createdUnit?: CashflowUnit }> => {
     const cleanCode = unit.code ? unit.code.trim().toUpperCase() : `CF-${Date.now().toString().slice(-6)}`;
     const cleanName = unit.name ? unit.name.trim() : "";
 
@@ -84,7 +84,7 @@ export function useMasterData({ broadcastSync, getPeriodsMap, getTransactions }:
 
     setCashflowUnits((prev) => [...prev, newUnit]);
     broadcastSync({ type: "MASTER_DATA_CHANGED" });
-    return { success: true };
+    return { success: true, createdUnit: newUnit };
   };
 
   // Master Data: Update Cashflow Unit

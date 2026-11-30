@@ -66,7 +66,7 @@ export interface AppContextType {
   currentMonthData: MonthPeriodData;
 
   // Actions: Budget Module
-  addItemToCurrentMonth: (unitId: string, customAmount?: number) => void;
+  addItemToCurrentMonth: (unitId: string, customAmount?: number, unitOverride?: CashflowUnit) => void;
   removeItemFromCurrentMonth: (itemId: string) => void;
   updateItemBudgetAmount: (itemId: string, newBudget: number) => void;
   updateMonthIncome: (salaryBudget: number, additionalBudget: number) => void;
@@ -96,7 +96,7 @@ export interface AppContextType {
   deleteTransaction: (txId: string) => void;
 
   // Actions: Master Data
-  createCashflowUnit: (unit: Omit<CashflowUnit, "id" | "is_active">) => Promise<{ success: boolean; message?: string }>;
+  createCashflowUnit: (unit: Omit<CashflowUnit, "id" | "is_active">) => Promise<{ success: boolean; message?: string; createdUnit?: CashflowUnit }>;
   updateCashflowUnit: (id: string, unit: Partial<CashflowUnit>) => Promise<{ success: boolean; message?: string }>;
   deleteCashflowUnit: (id: string) => Promise<{ success: boolean; message?: string }>;
   createCategory: (cat: Omit<CashflowCategory, "id">) => Promise<{ success: boolean; message?: string }>;
