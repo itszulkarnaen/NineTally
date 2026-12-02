@@ -19,6 +19,7 @@ interface UseSelfLoansOptions {
   updateAsset: (id: string, asset: Partial<Asset>) => Promise<{ success: boolean; message?: string }>;
   cashflowUnits: CashflowUnit[];
   wallets: Wallet[];
+  applyWalletDelta?: (walletId: string, delta: number) => void;
   transactions: CashflowTransaction[];
   addTransaction: (
     tx: Omit<CashflowTransaction, "id" | "created_at">,
@@ -97,6 +98,7 @@ export function useSelfLoans({
   updateAsset,
   cashflowUnits,
   wallets,
+  applyWalletDelta,
   transactions,
   addTransaction,
   updateTransaction,
@@ -482,7 +484,11 @@ export function useSelfLoans({
       if (!assetRes.success) return assetRes;
     }
 
-    // 2. Deduct operational bank balance for active month
+    // 2. Deduct operational wallet & bank balance for active month
+    const sourceWalletId = resolveLoanWalletId(input.source_bank, wallets);
+    if (applyWalletDelta) {
+      applyWalletDelta(sourceWalletId, -amount);
+    }
     const nextBca =
       (currentMonthData.real_bca_balance || 0) - (input.source_bank === "BCA" ? amount : 0);
     const nextJago =

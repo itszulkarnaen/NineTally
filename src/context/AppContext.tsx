@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useRef } from "react";
+import React, { createContext, useContext, useEffect, useRef, useState } from "react";
 import { AppContextType } from "./types";
 import { availableMonths } from "./constants";
 import { isUnitBasedAsset } from "@/lib/utils";
@@ -54,6 +54,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     broadcastSync: (payload) => broadcastSyncRef.current(payload),
   });
 
+  const [isCloudLoaded, setIsCloudLoaded] = useState(false);
+
   // 4. Payroll Engine Hook (Payday Scheduler & Auto-budgeting)
   const payroll = usePayrollEngine({
     selectedMonth: budgetPeriods.selectedMonth,
@@ -62,7 +64,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     addTransaction: transactionsHook.addTransaction,
     setPeriodsMap: budgetPeriods.setPeriodsMap,
     broadcastSync: (payload) => broadcastSyncRef.current(payload),
-    isLoaded: false, // Updated dynamically by cloudSync below
+    isLoaded: isCloudLoaded,
   });
 
   // 4b. Self-Loan Hook (Pinjam ke Diri Sendiri & Cicil Balik ke Aset)
@@ -71,6 +73,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     updateAsset: masterData.updateAsset,
     cashflowUnits: masterData.cashflowUnits,
     wallets: walletsHook.wallets,
+    applyWalletDelta: walletsHook.applyWalletDelta,
     transactions: transactionsHook.transactions,
     addTransaction: transactionsHook.addTransaction,
     updateTransaction: transactionsHook.updateTransaction,
@@ -107,8 +110,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setWalletTransfers: walletsHook.setWalletTransfers,
   });
 
-  // Connect broadcastSync to cloudSync
+  // Connect broadcastSync & cloud loaded state
   broadcastSyncRef.current = cloudSync.broadcastSync;
+  useEffect(() => {
+    if (cloudSync.isLoaded) {
+      setIsCloudLoaded(true);
+    }
+  }, [cloudSync.isLoaded]);
 
   // Keep latest assets & updateAsset in refs so background gold auto-sync never cancels on unrelated re-renders
   const latestAssetsRef = useRef(masterData.assets);

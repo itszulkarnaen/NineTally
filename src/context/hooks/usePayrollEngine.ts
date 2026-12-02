@@ -166,6 +166,7 @@ export function usePayrollEngine({
         amount: targetSalary,
         date: todayStr,
         notes: `Gaji Bulanan (${targetPeriod}) - Payday Engine`,
+        wallet_id: payrollSettings.target_bank === "JAGO" ? "w-jago-main" : "w-bca",
       });
       txAdded = true;
     }
