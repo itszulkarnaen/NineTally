@@ -14,13 +14,14 @@ import {
   Pencil,
   CheckCircle2,
 } from "lucide-react";
-import { BudgetPeriodItem, CashflowUnit, CashflowTransaction, UrgencyLevel } from "@/types";
+import { BudgetPeriodItem, CashflowUnit, CashflowTransaction, UrgencyLevel, Wallet } from "@/types";
 import { TransactionView } from "../types";
 import { ConfirmDeleteModal } from "@/components/common/ConfirmDeleteModal";
 
 interface TransactionsTabProps {
   budgetItems: BudgetPeriodItem[];
   cashflowUnits: CashflowUnit[];
+  wallets?: Wallet[];
   monthTransactions: CashflowTransaction[];
   selectedMonth: string;
   monthlyIncome?: number;
@@ -33,6 +34,7 @@ interface TransactionsTabProps {
 export const TransactionsTab: React.FC<TransactionsTabProps> = ({
   budgetItems,
   cashflowUnits,
+  wallets = [],
   monthTransactions,
   selectedMonth,
   monthlyIncome = 0,
@@ -41,8 +43,9 @@ export const TransactionsTab: React.FC<TransactionsTabProps> = ({
   onDeleteTransaction,
   onToggleItemRealized,
 }) => {
-  const [transactionView, setTransactionView] = useState<TransactionView>("items");
+  const [transactionView, setTransactionView] = useState<TransactionView>("history");
   const [selectedPosFilter, setSelectedPosFilter] = useState<string>("ALL");
+  const [historySearchQuery, setHistorySearchQuery] = useState("");
   const [pendingDeleteTx, setPendingDeleteTx] = useState<{
     id: string;
     label: string;
@@ -136,11 +139,23 @@ export const TransactionsTab: React.FC<TransactionsTabProps> = ({
     return () => observer.disconnect();
   }, [filteredBudgetItems.length]);
 
-  // Filtered transactions if user filters by cashflow item
+  // Filtered transactions by pos filter and search query (note, category, tag)
   const filteredTransactions = useMemo(() => {
-    if (selectedPosFilter === "ALL") return monthTransactions;
-    return monthTransactions.filter((t) => t.cashflow_unit_id === selectedPosFilter);
-  }, [monthTransactions, selectedPosFilter]);
+    const q = historySearchQuery.toLowerCase().trim();
+    return monthTransactions.filter((t) => {
+      if (selectedPosFilter !== "ALL" && t.cashflow_unit_id !== selectedPosFilter) {
+        return false;
+      }
+      if (!q) return true;
+      const unit = cashflowUnits.find((u) => u.id === t.cashflow_unit_id);
+      return (
+        t.notes?.toLowerCase().includes(q) ||
+        t.tag?.toLowerCase().includes(q) ||
+        unit?.category?.toLowerCase().includes(q) ||
+        unit?.name.toLowerCase().includes(q)
+      );
+    });
+  }, [monthTransactions, selectedPosFilter, historySearchQuery, cashflowUnits]);
 
   const getUrgencyPill = (urgency: UrgencyLevel) => {
     switch (urgency) {
@@ -211,21 +226,8 @@ export const TransactionsTab: React.FC<TransactionsTabProps> = ({
         </div>
       </div>
 
-      {/* View Mode Switcher: Cashflow Items vs Riwayat Log */}
+      {/* View Mode Switcher: Riwayat Log vs Cashflow Items */}
       <div className="flex items-center justify-between p-1 bg-[#F2F3FF] rounded-full text-xs">
-        <button
-          onClick={() => setTransactionView("items")}
-          className={`flex-1 py-2 rounded-full font-bold transition text-center cursor-pointer inline-flex items-center justify-center gap-1.5 ${
-            transactionView === "items"
-              ? "bg-[#FFFFFF] text-[#131B2E] shadow-xs"
-              : "text-[#464555] hover:text-[#131B2E]"
-          }`}
-        >
-          <span>Cashflow Unit</span>
-          <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-[#EAEDFF] text-[#3525CD]">
-            {budgetItems.length}
-          </span>
-        </button>
         <button
           onClick={() => setTransactionView("history")}
           className={`flex-1 py-2 rounded-full font-bold transition text-center cursor-pointer inline-flex items-center justify-center gap-1.5 ${
@@ -237,6 +239,19 @@ export const TransactionsTab: React.FC<TransactionsTabProps> = ({
           <span>Riwayat Transaksi</span>
           <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-[#EAEDFF] text-[#3525CD]">
             {monthTransactions.length}
+          </span>
+        </button>
+        <button
+          onClick={() => setTransactionView("items")}
+          className={`flex-1 py-2 rounded-full font-bold transition text-center cursor-pointer inline-flex items-center justify-center gap-1.5 ${
+            transactionView === "items"
+              ? "bg-[#FFFFFF] text-[#131B2E] shadow-xs"
+              : "text-[#464555] hover:text-[#131B2E]"
+          }`}
+        >
+          <span>Cashflow Unit</span>
+          <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-[#EAEDFF] text-[#3525CD]">
+            {budgetItems.length}
           </span>
         </button>
       </div>
@@ -483,6 +498,28 @@ export const TransactionsTab: React.FC<TransactionsTabProps> = ({
       {/* VIEW B: RIWAYAT TRANSAKSI FEED */}
       {transactionView === "history" && (
         <div className="space-y-2.5">
+          {/* Search Bar for History (Note, Category, Tag) */}
+          <div className="relative">
+            <Search className="w-4 h-4 text-[#666E61] absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={historySearchQuery}
+              onChange={(e) => setHistorySearchQuery(e.target.value)}
+              placeholder="Cari catatan, kategori, atau tag..."
+              className="w-full bg-[#FFFFFF] border border-[#EEEEEE] focus:border-[#2196F3] rounded-2xl pl-9 pr-9 py-2.5 text-xs text-[#242921] placeholder:text-[#666E61]/70 outline-none shadow-2xs transition"
+            />
+            {historySearchQuery && (
+              <button
+                type="button"
+                onClick={() => setHistorySearchQuery("")}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#666E61] hover:text-[#242921] p-1 cursor-pointer"
+                aria-label="Hapus pencarian riwayat"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+
           {/* Cashflow Item Filter Dropdown */}
           <div className="flex items-center justify-between gap-2 bg-[#FFFFFF] p-2.5 rounded-2xl border border-[#EEEEEE] text-xs">
             <span className="text-[#666E61] font-semibold shrink-0">Filter Item:</span>
@@ -530,14 +567,17 @@ export const TransactionsTab: React.FC<TransactionsTabProps> = ({
           ) : (
             filteredTransactions.map((tx) => {
               const unit = cashflowUnits.find((u) => u.id === tx.cashflow_unit_id);
+              const wallet = wallets.find((w) => w.id === (tx.wallet_id || "w-bca"));
               const isIncome = unit?.unit_type === "INCOME";
+              const mainTitle =
+                tx.notes?.trim() || unit?.category || unit?.name || "Transaksi";
 
               return (
                 <div
                   key={tx.id}
                   className="bg-[#FFFFFF] border border-[#E2E7FF]/80 rounded-2xl p-3.5 flex items-center justify-between gap-3 shadow-xs"
                 >
-                  <div className="flex items-start gap-3 min-w-0">
+                  <div className="flex items-start gap-3 min-w-0 flex-1">
                     <div
                       className={`w-9 h-9 rounded-2xl flex items-center justify-center shrink-0 mt-0.5 ${
                         isIncome
@@ -547,37 +587,36 @@ export const TransactionsTab: React.FC<TransactionsTabProps> = ({
                     >
                       {isIncome ? <ArrowDownLeft className="w-4 h-4" /> : <Receipt className="w-4 h-4" />}
                     </div>
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="font-bold text-xs text-[#131B2E] truncate">{unit?.name || "Transaksi"}</span>
-                        <span
-                          className={`text-[9px] px-2 py-0.5 rounded-full font-bold ${
-                            isIncome
-                              ? "bg-[#6FFBBF]/60 text-[#005236]"
-                              : "bg-[#EAEDFF] text-[#464555]"
-                          }`}
-                        >
-                          {isIncome ? "INFLOW" : unit?.category || unit?.unit_type}
-                        </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="font-bold text-xs text-[#131B2E] truncate">
+                        {mainTitle}
+                      </p>
+                      <div className="flex items-center gap-1.5 flex-wrap mt-1">
                         {tx.tag && (
                           <span className="text-[9px] px-2 py-0.5 rounded-full font-bold bg-[#ACEDFF]/70 text-[#004E5C]">
                             #{tx.tag}
                           </span>
                         )}
+                        <span className="text-[9px] px-2 py-0.5 rounded-full font-semibold bg-[#F2F3FF] text-[#464555]">
+                          {wallet?.name || "BCA Utama"}
+                        </span>
                       </div>
-                      {tx.notes && (
-                        <p className="text-[11px] text-[#464555] mt-0.5 truncate">{tx.notes}</p>
-                      )}
-                      <span className="text-[10px] text-[#777587] block mt-0.5">{tx.date}</span>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-3 shrink-0">
-                    <span className={`font-bold text-xs ${isIncome ? "text-emerald-600" : "text-[#242921]"}`}>
-                      {isIncome ? `+${formatRupiah(tx.amount)}` : `-${formatRupiah(tx.amount)}`}
-                    </span>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <div className="text-right">
+                      <span
+                        className={`font-bold text-xs block ${
+                          isIncome ? "text-emerald-600" : "text-[#242921]"
+                        }`}
+                      >
+                        {isIncome ? `+${formatRupiah(tx.amount)}` : `-${formatRupiah(tx.amount)}`}
+                      </span>
+                      <span className="text-[10px] text-[#777587] block mt-0.5">{tx.date}</span>
+                    </div>
 
-                    <div className="flex items-center gap-1">
+                    <div className="flex items-center gap-0.5">
                       <button
                         onClick={() => onEditTransaction(tx)}
                         className="p-1.5 rounded-lg text-slate-400 hover:text-[#2196F3] hover:bg-[#E3F2FD] transition cursor-pointer"

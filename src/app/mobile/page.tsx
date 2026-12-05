@@ -266,6 +266,7 @@ export default function MobilePage() {
           <TransactionsTab
             budgetItems={budgetItems}
             cashflowUnits={cashflowUnits}
+            wallets={wallets}
             monthTransactions={monthTransactions}
             selectedMonth={selectedMonth}
             monthlyIncome={cashflowMetrics.totalIncome}
