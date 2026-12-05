@@ -596,7 +596,7 @@ export const TransactionsTab: React.FC<TransactionsTabProps> = ({
               const wallet = wallets.find((w) => w.id === (tx.wallet_id || "w-bca"));
               const isIncome = unit?.unit_type === "INCOME";
               const mainTitle =
-                tx.notes?.trim() || unit?.category || unit?.name || "Transaksi";
+                tx.notes?.trim() || unit?.name || unit?.category || "Transaksi";
               const walletVisual = getWalletVisual(wallet);
               const WalletBadgeIcon = walletVisual.Icon;
 
@@ -605,9 +605,9 @@ export const TransactionsTab: React.FC<TransactionsTabProps> = ({
                   key={tx.id}
                   className="bg-[#FFFFFF] border border-[#E2E7FF]/80 rounded-2xl p-3.5 flex items-center justify-between gap-3 shadow-xs"
                 >
-                  <div className="flex items-start gap-3 min-w-0 flex-1">
+                  <div className="flex items-center gap-3 min-w-0 flex-1">
                     <div
-                      className={`relative w-10 h-10 rounded-2xl flex flex-col items-center justify-center shrink-0 mt-0.5 ${walletVisual.bg} ${walletVisual.text}`}
+                      className={`relative w-10 h-10 rounded-2xl flex flex-col items-center justify-center shrink-0 ${walletVisual.bg} ${walletVisual.text}`}
                       title={wallet?.name || "BCA Utama"}
                     >
                       <WalletBadgeIcon className="w-3.5 h-3.5" />
@@ -624,16 +624,13 @@ export const TransactionsTab: React.FC<TransactionsTabProps> = ({
                       <p className="font-bold text-xs text-[#131B2E] truncate">
                         {mainTitle}
                       </p>
-                      <div className="flex items-center gap-1.5 flex-wrap mt-1">
-                        {tx.tag && (
+                      {tx.tag && (
+                        <div className="flex items-center gap-1.5 flex-wrap mt-1">
                           <span className="text-[9px] px-2 py-0.5 rounded-full font-bold bg-[#ACEDFF]/70 text-[#004E5C]">
                             #{tx.tag}
                           </span>
-                        )}
-                        <span className="text-[9px] px-2 py-0.5 rounded-full font-semibold bg-[#F2F3FF] text-[#464555]">
-                          {wallet?.name || "BCA Utama"}
-                        </span>
-                      </div>
+                        </div>
+                      )}
                     </div>
                   </div>
 
