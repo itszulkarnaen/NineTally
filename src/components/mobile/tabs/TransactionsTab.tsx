@@ -13,10 +13,36 @@ import {
   Trash2,
   Pencil,
   CheckCircle2,
+  Landmark,
+  Smartphone,
+  Banknote,
 } from "lucide-react";
 import { BudgetPeriodItem, CashflowUnit, CashflowTransaction, UrgencyLevel, Wallet } from "@/types";
 import { TransactionView } from "../types";
 import { ConfirmDeleteModal } from "@/components/common/ConfirmDeleteModal";
+
+function getWalletVisual(wallet?: Wallet) {
+  const name = (wallet?.name || "").toLowerCase();
+  if (name.includes("bca")) {
+    return { label: "BCA", bg: "bg-[#E0F2FE]", text: "text-[#0060AF]", Icon: Landmark };
+  }
+  if (name.includes("jago")) {
+    return { label: "JAGO", bg: "bg-[#FEF3C7]", text: "text-[#B45309]", Icon: Landmark };
+  }
+  if (name.includes("gopay")) {
+    return { label: "GP", bg: "bg-[#E0F7FA]", text: "text-[#00838F]", Icon: Smartphone };
+  }
+  if (name.includes("shopee")) {
+    return { label: "SP", bg: "bg-[#FFEDD5]", text: "text-[#EA580C]", Icon: Smartphone };
+  }
+  if (wallet?.wallet_group === "CASH" || name.includes("cash") || name.includes("dompet")) {
+    return { label: "CASH", bg: "bg-[#ECFDF5]", text: "text-[#006E4B]", Icon: Banknote };
+  }
+  if (wallet?.wallet_group === "EWALLET") {
+    return { label: "EW", bg: "bg-[#F3E8FF]", text: "text-[#7E22CE]", Icon: Smartphone };
+  }
+  return { label: "BANK", bg: "bg-[#F2F3FF]", text: "text-[#3525CD]", Icon: Landmark };
+}
 
 interface TransactionsTabProps {
   budgetItems: BudgetPeriodItem[];
@@ -571,6 +597,8 @@ export const TransactionsTab: React.FC<TransactionsTabProps> = ({
               const isIncome = unit?.unit_type === "INCOME";
               const mainTitle =
                 tx.notes?.trim() || unit?.category || unit?.name || "Transaksi";
+              const walletVisual = getWalletVisual(wallet);
+              const WalletBadgeIcon = walletVisual.Icon;
 
               return (
                 <div
@@ -579,13 +607,18 @@ export const TransactionsTab: React.FC<TransactionsTabProps> = ({
                 >
                   <div className="flex items-start gap-3 min-w-0 flex-1">
                     <div
-                      className={`w-9 h-9 rounded-2xl flex items-center justify-center shrink-0 mt-0.5 ${
-                        isIncome
-                          ? "bg-[#6FFBBF]/60 text-[#005236]"
-                          : "bg-[#F2F3FF] text-[#3525CD]"
-                      }`}
+                      className={`relative w-10 h-10 rounded-2xl flex flex-col items-center justify-center shrink-0 mt-0.5 ${walletVisual.bg} ${walletVisual.text}`}
+                      title={wallet?.name || "BCA Utama"}
                     >
-                      {isIncome ? <ArrowDownLeft className="w-4 h-4" /> : <Receipt className="w-4 h-4" />}
+                      <WalletBadgeIcon className="w-3.5 h-3.5" />
+                      <span className="text-[8px] font-extrabold leading-none mt-0.5 tracking-tight">
+                        {walletVisual.label}
+                      </span>
+                      {isIncome && (
+                        <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#006E4B] text-white flex items-center justify-center shadow-xs">
+                          <ArrowDownLeft className="w-2.5 h-2.5" />
+                        </span>
+                      )}
                     </div>
                     <div className="min-w-0 flex-1">
                       <p className="font-bold text-xs text-[#131B2E] truncate">
