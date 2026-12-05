@@ -12,6 +12,7 @@ import {
   ArrowDownLeft,
   Trash2,
   Pencil,
+  CheckCircle2,
 } from "lucide-react";
 import { BudgetPeriodItem, CashflowUnit, CashflowTransaction, UrgencyLevel } from "@/types";
 import { TransactionView } from "../types";
@@ -26,6 +27,7 @@ interface TransactionsTabProps {
   onOpenTxModal: (preselectedUnitId?: string) => void;
   onEditTransaction: (tx: CashflowTransaction) => void;
   onDeleteTransaction: (id: string) => void;
+  onToggleItemRealized?: (itemId: string) => void;
 }
 
 export const TransactionsTab: React.FC<TransactionsTabProps> = ({
@@ -37,6 +39,7 @@ export const TransactionsTab: React.FC<TransactionsTabProps> = ({
   onOpenTxModal,
   onEditTransaction,
   onDeleteTransaction,
+  onToggleItemRealized,
 }) => {
   const [transactionView, setTransactionView] = useState<TransactionView>("items");
   const [selectedPosFilter, setSelectedPosFilter] = useState<string>("ALL");
@@ -165,12 +168,12 @@ export const TransactionsTab: React.FC<TransactionsTabProps> = ({
     }, 0);
   }, [monthTransactions, cashflowUnits]);
 
-  const sisaPagu = monthlyIncome - totalSpent;
+  const sisaBudget = monthlyIncome - totalSpent;
   const spendPct = monthlyIncome > 0 ? Math.min(100, Math.round((totalSpent / monthlyIncome) * 100)) : 0;
 
   return (
     <div className="space-y-3.5">
-      {/* Top Compact Income & Pagu Card (Precision Flow) */}
+      {/* Top Compact Income & Budget Card (Precision Flow) */}
       <div className="bg-[#FFFFFF] border border-[#E2E7FF] rounded-3xl p-4 shadow-[0_4px_20px_-2px_rgba(77,68,227,0.06)] space-y-3">
         <div className="flex items-start justify-between gap-2">
           <div>
@@ -189,7 +192,7 @@ export const TransactionsTab: React.FC<TransactionsTabProps> = ({
         <div className="h-2 w-full bg-[#EAEDFF] rounded-full overflow-hidden">
           <div
             className={`h-full rounded-full transition-all duration-300 ${
-              sisaPagu < 0 ? "bg-[#BA1A1A]" : "bg-gradient-to-r from-[#3525CD] to-[#4F46E5]"
+              sisaBudget < 0 ? "bg-[#BA1A1A]" : "bg-gradient-to-r from-[#3525CD] to-[#4F46E5]"
             }`}
             style={{ width: `${spendPct}%` }}
           />
@@ -200,10 +203,10 @@ export const TransactionsTab: React.FC<TransactionsTabProps> = ({
           </span>
           <span
             className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
-              sisaPagu < 0 ? "bg-[#FFDAD6] text-[#93000A]" : "bg-[#6FFBBF]/60 text-[#005236]"
+              sisaBudget < 0 ? "bg-[#FFDAD6] text-[#93000A]" : "bg-[#6FFBBF]/60 text-[#005236]"
             }`}
           >
-            Sisa Pagu: {formatRupiah(sisaPagu)}
+            Sisa Budget: {formatRupiah(sisaBudget)}
           </span>
         </div>
       </div>
@@ -420,14 +423,30 @@ export const TransactionsTab: React.FC<TransactionsTabProps> = ({
                             )}
                           </span>
 
-                          <button
-                            type="button"
-                            onClick={() => onOpenTxModal(item.cashflow_unit_id)}
-                            className="px-3 py-1 rounded-xl bg-[#2196F3]/15 hover:bg-[#2196F3]/25 text-[#2196F3] font-bold text-[11px] transition flex items-center gap-1 border border-[#2196F3]/30 active:scale-95 cursor-pointer"
-                          >
-                            <Plus className="w-3.5 h-3.5" />
-                            <span>Catat</span>
-                          </button>
+                          <div className="flex items-center gap-1.5">
+                            {onToggleItemRealized && (
+                              <button
+                                type="button"
+                                onClick={() => onToggleItemRealized(item.id)}
+                                className={`px-2.5 py-1 rounded-xl font-bold text-[11px] transition flex items-center gap-1 border active:scale-95 cursor-pointer ${
+                                  item.is_realized
+                                    ? "bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100"
+                                    : "bg-[#F2F3FF] text-[#464555] border-[#E2E7FF] hover:bg-emerald-50 hover:text-emerald-700"
+                                }`}
+                              >
+                                <CheckCircle2 className="w-3.5 h-3.5" />
+                                <span>{item.is_realized ? "Done" : "Mark Done"}</span>
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => onOpenTxModal(item.cashflow_unit_id)}
+                              className="px-3 py-1 rounded-xl bg-[#2196F3]/15 hover:bg-[#2196F3]/25 text-[#2196F3] font-bold text-[11px] transition flex items-center gap-1 border border-[#2196F3]/30 active:scale-95 cursor-pointer"
+                            >
+                              <Plus className="w-3.5 h-3.5" />
+                              <span>Catat</span>
+                            </button>
+                          </div>
                         </div>
                       </div>
                     )}

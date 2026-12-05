@@ -36,6 +36,7 @@ export default function MobilePage() {
     addTransaction,
     updateTransaction,
     deleteTransaction,
+    toggleItemRealized,
     toggleWishlistBought,
     createWishlist,
     updateWishlist,
@@ -255,8 +256,9 @@ export default function MobilePage() {
             maskNominal={maskNominal}
             onOpenBankModal={() => setIsBankModalOpen(true)}
             cashflowMetrics={cashflowMetrics}
-            chartData={chartData}
-            onNavigateToOutcome={() => setActiveTab("chart")}
+            budgetItems={budgetItems}
+            cashflowUnits={cashflowUnits}
+            onToggleItemRealized={toggleItemRealized}
           />
         )}
 
@@ -270,6 +272,7 @@ export default function MobilePage() {
             onOpenTxModal={openTxModal}
             onEditTransaction={handleEditTransaction}
             onDeleteTransaction={deleteTransaction}
+            onToggleItemRealized={toggleItemRealized}
           />
         )}
 

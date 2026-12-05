@@ -211,7 +211,7 @@ export const MobileBalanceCarousel: React.FC<MobileBalanceCarouselProps> = ({
           </div>
           <div className="flex justify-between text-[11px] font-medium">
             <span className="text-rose-600">Terpakai: {maskNominal(cashflowMetrics.realizedSum)}</span>
-            <span className="text-[#666E61]">Sisa Pagu: {maskNominal(cashflowMetrics.sisaAnggaran)}</span>
+            <span className="text-[#666E61]">Sisa Budget: {maskNominal(cashflowMetrics.sisaAnggaran)}</span>
           </div>
         </div>
 
