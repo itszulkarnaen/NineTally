@@ -135,6 +135,7 @@ export default function MobilePage() {
     let outcomeCount = 0;
     let incomeCount = 0;
     const realizedIncomeByUnit = new Map<string, number>();
+    const spentByUnit = new Map<string, number>();
 
     monthTransactions.forEach((t) => {
       const unit = cashflowUnits.find((u) => u.id === t.cashflow_unit_id);
@@ -148,14 +149,24 @@ export default function MobilePage() {
       } else {
         realizedExpenses += t.amount;
         outcomeCount++;
+        spentByUnit.set(
+          t.cashflow_unit_id,
+          (spentByUnit.get(t.cashflow_unit_id) || 0) + t.amount
+        );
       }
     });
 
     const budgetedIncomeByUnit = new Map<string, number>();
+    let unusedDoneBudget = 0;
     currentMonthData.items.forEach((item) => {
       const unit = cashflowUnits.find((u) => u.id === item.cashflow_unit_id);
       if (unit?.unit_type === "INCOME") {
         budgetedIncomeByUnit.set(item.cashflow_unit_id, item.budget_amount);
+      } else if (item.is_realized) {
+        const spent = spentByUnit.get(item.cashflow_unit_id) ?? item.realization_amount ?? 0;
+        if (item.budget_amount > spent) {
+          unusedDoneBudget += item.budget_amount - spent;
+        }
       }
     });
 
@@ -177,7 +188,7 @@ export default function MobilePage() {
       ? baseSalaryForCurrentMonth + Math.max(currentMonthData.additional_budget, additionalIncomeTotal)
       : Math.max(currentMonthData.salary_budget + currentMonthData.additional_budget, additionalIncomeTotal);
 
-    const sisaAnggaran = targetIncome - realizedExpenses;
+    const sisaAnggaran = targetIncome - realizedExpenses - unusedDoneBudget;
     const netCashflow = realizedIncome - realizedExpenses;
     const operationalWalletSum = wallets
       .filter((w) => w.is_operational && w.is_active)
@@ -194,6 +205,7 @@ export default function MobilePage() {
       netCashflow,
       outcomeCount,
       incomeCount,
+      unusedDoneBudget,
       sisaAnggaran,
       realTotalCash,
     };
