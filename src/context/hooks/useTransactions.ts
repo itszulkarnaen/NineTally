@@ -28,6 +28,32 @@ function applyAssetAmountDelta(targetAsset: Asset, deltaAmount: number): Partial
   };
 }
 
+async function syncAssetToSupabase(assetId: string, updatedAsset: Asset) {
+  if (!isSupabaseConfigured) return;
+  try {
+    const corePayload = {
+      main_value: updatedAsset.main_value,
+      generating_rate: updatedAsset.generating_rate,
+      income_generated: updatedAsset.income_generated,
+      total_value: updatedAsset.total_value,
+    };
+    const extendedPayload = {
+      ...corePayload,
+      unit_quantity: updatedAsset.unit_quantity ?? null,
+    };
+    let { error } = await supabase.from("assets").update(extendedPayload).eq("id", assetId);
+    if (error && (error.message?.toLowerCase().includes("column") || error.code === "42703")) {
+      const retry = await supabase.from("assets").update(corePayload).eq("id", assetId);
+      error = retry.error;
+    }
+    if (error) {
+      console.error("Supabase sync asset on tx error:", error.message);
+    }
+  } catch (err) {
+    console.error("Supabase sync asset on tx exception:", err);
+  }
+}
+
 interface UseTransactionsOptions {
   isCurrentMonthLocked?: boolean;
   cashflowUnits: CashflowUnit[];
@@ -78,10 +104,12 @@ export function useTransactions({
       const targetAsset = assets.find((a) => a.id === unit.linked_asset_id);
       if (targetAsset) {
         const patch = applyAssetAmountDelta(targetAsset, tx.amount);
+        const nextAsset = { ...targetAsset, ...patch };
         linkedAssetUpdate = { id: targetAsset.id, ...patch };
         setAssets((prevAssets) =>
-          prevAssets.map((ast) => (ast.id === targetAsset.id ? { ...ast, ...patch } : ast))
+          prevAssets.map((ast) => (ast.id === targetAsset.id ? nextAsset : ast))
         );
+        void syncAssetToSupabase(targetAsset.id, nextAsset);
       }
     }
 
@@ -201,10 +229,12 @@ export function useTransactions({
       const targetAsset = assets.find((a) => a.id === unit.linked_asset_id);
       if (targetAsset) {
         const patch = applyAssetAmountDelta(targetAsset, -targetTx.amount);
+        const nextAsset = { ...targetAsset, ...patch };
         linkedAssetUpdate = { id: targetAsset.id, ...patch };
         setAssets((prevAssets) =>
-          prevAssets.map((ast) => (ast.id === targetAsset.id ? { ...ast, ...patch } : ast))
+          prevAssets.map((ast) => (ast.id === targetAsset.id ? nextAsset : ast))
         );
+        void syncAssetToSupabase(targetAsset.id, nextAsset);
       }
     }
 
@@ -338,27 +368,46 @@ export function useTransactions({
 
     // 2. Asset Sync (if old was ASSET or new is ASSET)
     let linkedAssetUpdate: ({ id: string } & Partial<Asset>) | undefined;
-    if (oldUnit?.unit_type === "ASSET" && oldUnit.linked_asset_id) {
-      const oldAsset = assets.find((a) => a.id === oldUnit.linked_asset_id);
-      if (oldAsset) {
-        const revertPatch = applyAssetAmountDelta(oldAsset, -oldTx.amount);
+    let oldLinkedAssetUpdate: ({ id: string } & Partial<Asset>) | undefined;
+    const oldAssetId = oldUnit?.unit_type === "ASSET" ? oldUnit.linked_asset_id : undefined;
+    const newAssetId = newUnit?.unit_type === "ASSET" ? newUnit.linked_asset_id : undefined;
+
+    if (oldAssetId && newAssetId && oldAssetId === newAssetId) {
+      const targetAsset = assets.find((a) => a.id === newAssetId);
+      if (targetAsset) {
+        const netDelta = updatedTx.amount - oldTx.amount;
+        const patch = applyAssetAmountDelta(targetAsset, netDelta);
+        const nextAsset = { ...targetAsset, ...patch };
+        linkedAssetUpdate = { id: targetAsset.id, ...patch };
         setAssets((prev) =>
-          prev.map((a) => (a.id === oldAsset.id ? { ...a, ...revertPatch } : a))
+          prev.map((a) => (a.id === targetAsset.id ? nextAsset : a))
         );
+        void syncAssetToSupabase(targetAsset.id, nextAsset);
       }
-    }
-    if (newUnit?.unit_type === "ASSET" && newUnit.linked_asset_id) {
-      const newAsset = assets.find((a) => a.id === newUnit.linked_asset_id);
-      if (newAsset) {
-        const netDelta =
-          oldUnit?.linked_asset_id === newUnit.linked_asset_id
-            ? updatedTx.amount - oldTx.amount
-            : updatedTx.amount;
-        const patch = applyAssetAmountDelta(newAsset, netDelta);
-        linkedAssetUpdate = { id: newAsset.id, ...patch };
-        setAssets((prev) =>
-          prev.map((a) => (a.id === newAsset.id ? { ...a, ...patch } : a))
-        );
+    } else {
+      if (oldAssetId) {
+        const oldAsset = assets.find((a) => a.id === oldAssetId);
+        if (oldAsset) {
+          const revertPatch = applyAssetAmountDelta(oldAsset, -oldTx.amount);
+          const nextOldAsset = { ...oldAsset, ...revertPatch };
+          oldLinkedAssetUpdate = { id: oldAsset.id, ...revertPatch };
+          setAssets((prev) =>
+            prev.map((a) => (a.id === oldAsset.id ? nextOldAsset : a))
+          );
+          void syncAssetToSupabase(oldAsset.id, nextOldAsset);
+        }
+      }
+      if (newAssetId) {
+        const newAsset = assets.find((a) => a.id === newAssetId);
+        if (newAsset) {
+          const patch = applyAssetAmountDelta(newAsset, updatedTx.amount);
+          const nextNewAsset = { ...newAsset, ...patch };
+          linkedAssetUpdate = { id: newAsset.id, ...patch };
+          setAssets((prev) =>
+            prev.map((a) => (a.id === newAsset.id ? nextNewAsset : a))
+          );
+          void syncAssetToSupabase(newAsset.id, nextNewAsset);
+        }
       }
     }
 
@@ -486,6 +535,7 @@ export function useTransactions({
       oldUnitTotal: isUnitChanged ? oldUnitTotal : undefined,
       newBcaBalance,
       linkedAssetUpdate,
+      oldLinkedAssetUpdate,
       isTargetItemRealized,
     });
   };

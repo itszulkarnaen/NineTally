@@ -28,6 +28,8 @@ export default function MobilePage() {
     wallets,
     transactions,
     selfLoans,
+    payrollSettings,
+    getPreviousMonthUnitNominal,
     selectedMonth,
     setSelectedMonth,
     updateBankBalance,
@@ -115,25 +117,65 @@ export default function MobilePage() {
       .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
   }, [transactions, selectedMonth]);
 
-  // Cashflow Metrics based on actual transactions
+  // Cashflow Metrics based on actual transactions & dynamic additional income
   const cashflowMetrics = useMemo(() => {
-    const targetIncome = currentMonthData.salary_budget + currentMonthData.additional_budget;
+    const targetIncomeUnit =
+      cashflowUnits.find((u) => u.id === payrollSettings.target_unit_id) ||
+      cashflowUnits.find((u) => u.unit_type === "INCOME");
+    const incomeUnitId = targetIncomeUnit ? targetIncomeUnit.id : payrollSettings.target_unit_id;
+    const prevMonthSalaryNominal = targetIncomeUnit
+      ? getPreviousMonthUnitNominal(targetIncomeUnit.id)
+      : null;
+    const baseSalaryForCurrentMonth = payrollSettings.next_month_allocation
+      ? prevMonthSalaryNominal ?? (currentMonthData.salary_budget || payrollSettings.monthly_salary)
+      : 0;
 
     let realizedExpenses = 0;
     let realizedIncome = 0;
     let outcomeCount = 0;
     let incomeCount = 0;
+    const realizedIncomeByUnit = new Map<string, number>();
 
     monthTransactions.forEach((t) => {
       const unit = cashflowUnits.find((u) => u.id === t.cashflow_unit_id);
       if (unit?.unit_type === "INCOME") {
         realizedIncome += t.amount;
         incomeCount++;
+        realizedIncomeByUnit.set(
+          t.cashflow_unit_id,
+          (realizedIncomeByUnit.get(t.cashflow_unit_id) || 0) + t.amount
+        );
       } else {
         realizedExpenses += t.amount;
         outcomeCount++;
       }
     });
+
+    const budgetedIncomeByUnit = new Map<string, number>();
+    currentMonthData.items.forEach((item) => {
+      const unit = cashflowUnits.find((u) => u.id === item.cashflow_unit_id);
+      if (unit?.unit_type === "INCOME") {
+        budgetedIncomeByUnit.set(item.cashflow_unit_id, item.budget_amount);
+      }
+    });
+
+    const allIncomeUnitIds = new Set<string>([
+      ...budgetedIncomeByUnit.keys(),
+      ...realizedIncomeByUnit.keys(),
+    ]);
+
+    let additionalIncomeTotal = 0;
+    allIncomeUnitIds.forEach((unitId) => {
+      const isRolloverSalary = payrollSettings.next_month_allocation && unitId === incomeUnitId;
+      if (isRolloverSalary) return;
+      const budgeted = budgetedIncomeByUnit.get(unitId) || 0;
+      const realized = realizedIncomeByUnit.get(unitId) || 0;
+      additionalIncomeTotal += Math.max(budgeted, realized);
+    });
+
+    const targetIncome = payrollSettings.next_month_allocation
+      ? baseSalaryForCurrentMonth + Math.max(currentMonthData.additional_budget, additionalIncomeTotal)
+      : Math.max(currentMonthData.salary_budget + currentMonthData.additional_budget, additionalIncomeTotal);
 
     const sisaAnggaran = targetIncome - realizedExpenses;
     const netCashflow = realizedIncome - realizedExpenses;
@@ -155,7 +197,14 @@ export default function MobilePage() {
       sisaAnggaran,
       realTotalCash,
     };
-  }, [monthTransactions, currentMonthData, cashflowUnits]);
+  }, [
+    monthTransactions,
+    currentMonthData,
+    cashflowUnits,
+    wallets,
+    payrollSettings,
+    getPreviousMonthUnitNominal,
+  ]);
 
   // Chart Data dynamically sourced from master categories (expenses only)
   const chartData = useMemo(() => {

@@ -350,7 +350,9 @@ export function useCloudSync({
                   realization_amount: total,
                   projection_amount: total,
                   actual_amount: total,
-                  is_realized: item.budget_amount > 0 ? total >= item.budget_amount : total > 0,
+                  is_realized:
+                    Boolean(item.is_realized) ||
+                    (item.budget_amount > 0 ? total >= item.budget_amount : total > 0),
                 };
               }),
             };
@@ -375,8 +377,10 @@ export function useCloudSync({
         setPeriodsMap((prev) => {
           const next = { ...prev };
           data.forEach((item: any) => {
-            const p = next[item.period_id];
-            if (!p) return;
+            const existingPeriod = next[item.period_id];
+            if (!existingPeriod) return;
+            const p = { ...existingPeriod, items: [...existingPeriod.items] };
+            next[item.period_id] = p;
             const existingIdx = p.items.findIndex((i) => i.id === item.id);
             const isLocked = p.status === "LOCKED";
             const mappedItem: BudgetPeriodItem = {
@@ -596,11 +600,12 @@ export function useCloudSync({
                       projection_amount: finalRealization,
                       actual_amount: finalRealization,
                       urgency: item.urgency,
-                      is_realized: isLocked
-                        ? Boolean(item.is_realized)
-                        : Number(item.budget_amount) > 0
-                        ? txSum >= Number(item.budget_amount)
-                        : txSum > 0,
+                      is_realized:
+                        Boolean(item.is_realized) ||
+                        (!isLocked &&
+                          (Number(item.budget_amount) > 0
+                            ? txSum >= Number(item.budget_amount)
+                            : txSum > 0)),
                       notes: item.notes || undefined,
                       sort_order: Number(item.sort_order) || 0,
                     };
@@ -743,6 +748,7 @@ export function useCloudSync({
           oldUnitTotal,
           newBcaBalance,
           linkedAssetUpdate,
+          oldLinkedAssetUpdate,
           isTargetItemRealized,
         } = payload;
 
@@ -788,6 +794,11 @@ export function useCloudSync({
           };
         });
 
+        if (oldLinkedAssetUpdate) {
+          setAssets((prev) =>
+            prev.map((a) => (a.id === oldLinkedAssetUpdate.id ? { ...a, ...oldLinkedAssetUpdate } : a))
+          );
+        }
         if (linkedAssetUpdate) {
           setAssets((prev) =>
             prev.map((a) => (a.id === linkedAssetUpdate.id ? { ...a, ...linkedAssetUpdate } : a))
@@ -1150,11 +1161,12 @@ export function useCloudSync({
                   projection_amount: finalRealization,
                   actual_amount: finalRealization,
                   urgency: item.urgency,
-                  is_realized: isLocked
-                    ? Boolean(item.is_realized)
-                    : Number(item.budget_amount) > 0
-                    ? txSum >= Number(item.budget_amount)
-                    : txSum > 0,
+                  is_realized:
+                    Boolean(item.is_realized) ||
+                    (!isLocked &&
+                      (Number(item.budget_amount) > 0
+                        ? txSum >= Number(item.budget_amount)
+                        : txSum > 0)),
                   notes: item.notes || undefined,
                   sort_order: Number(item.sort_order) || 0,
                 };
