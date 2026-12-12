@@ -34,6 +34,7 @@ interface HomeMobileTabProps {
     realizedSum: number;
     outcomeCount: number;
     sisaAnggaran: number;
+    remainingPendingExpenses: number;
     realTotalCash: number;
   };
   budgetItems: BudgetPeriodItem[];
@@ -390,9 +391,9 @@ export const HomeMobileTab: React.FC<HomeMobileTabProps> = ({
           <div className="space-y-2">
             <div className="flex items-center justify-between text-xs">
               <span className="text-[#464555] font-semibold">
-                Sisa Budget:{" "}
-                <strong className={isOverbudget ? "text-[#BA1A1A]" : "text-[#006E4B]"}>
-                  {maskNominal(cashflowMetrics.sisaAnggaran)}
+                Sisa Pengeluaran:{" "}
+                <strong className="text-[#131B2E]">
+                  {maskNominal(cashflowMetrics.remainingPendingExpenses)}
                 </strong>
               </span>
               <span className={`font-extrabold ${isOverbudget ? "text-[#BA1A1A]" : "text-[#3525CD]"}`}>
@@ -443,8 +444,8 @@ export const HomeMobileTab: React.FC<HomeMobileTabProps> = ({
               <span className="text-[#464555]">
                 Terpakai: <strong className="text-[#131B2E]">{maskNominal(cashflowMetrics.realizedSum)}</strong>
               </span>
-              <span className={isOverbudget ? "text-[#BA1A1A] font-bold" : "text-[#006E4B] font-bold"}>
-                Sisa Budget: {maskNominal(cashflowMetrics.sisaAnggaran)}
+              <span className="text-[#3525CD] font-bold">
+                Sisa Pengeluaran: {maskNominal(cashflowMetrics.remainingPendingExpenses)}
               </span>
             </div>
 

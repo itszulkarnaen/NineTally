@@ -157,10 +157,16 @@ export default function MobilePage() {
     });
 
     const budgetedIncomeByUnit = new Map<string, number>();
+    let remainingPendingExpenses = 0;
     currentMonthData.items.forEach((item) => {
       const unit = cashflowUnits.find((u) => u.id === item.cashflow_unit_id);
       if (unit?.unit_type === "INCOME") {
         budgetedIncomeByUnit.set(item.cashflow_unit_id, item.budget_amount);
+      } else if (!item.is_realized) {
+        const spent = spentByUnit.get(item.cashflow_unit_id) ?? item.realization_amount ?? 0;
+        if (item.budget_amount > spent) {
+          remainingPendingExpenses += item.budget_amount - spent;
+        }
       }
     });
 
@@ -200,6 +206,7 @@ export default function MobilePage() {
       outcomeCount,
       incomeCount,
       sisaAnggaran,
+      remainingPendingExpenses,
       realTotalCash,
     };
   }, [
