@@ -33,7 +33,6 @@ interface HomeMobileTabProps {
     totalIncome: number;
     realizedSum: number;
     outcomeCount: number;
-    unusedDoneBudget?: number;
     sisaAnggaran: number;
     realTotalCash: number;
   };
@@ -449,15 +448,10 @@ export const HomeMobileTab: React.FC<HomeMobileTabProps> = ({
               </span>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 pt-1">
+            <div className="flex items-center gap-2 pt-1">
               <span className="text-[10px] font-semibold bg-[#F2F3FF] text-[#464555] px-2.5 py-1 rounded-full">
                 {cashflowMetrics.outcomeCount} Transaksi Dicatat
               </span>
-              {(cashflowMetrics.unusedDoneBudget ?? 0) > 0 && (
-                <span className="text-[10px] font-semibold bg-[#6FFBBF]/40 text-[#005236] px-2.5 py-1 rounded-full">
-                  Sisa Pos Done Dilepas: {maskNominal(cashflowMetrics.unusedDoneBudget || 0)}
-                </span>
-              )}
             </div>
           </>
         )}
