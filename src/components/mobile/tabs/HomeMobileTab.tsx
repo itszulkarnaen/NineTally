@@ -546,39 +546,56 @@ export const HomeMobileTab: React.FC<HomeMobileTabProps> = ({
           </div>
         ) : (
           <div className="space-y-2">
-            {pendingItems.map(({ item, name, category, spent, pct }) => (
-              <div
-                key={item.id}
-                className="p-3 rounded-2xl bg-[#F2F3FF]/70 border border-[#E2E7FF]/80 space-y-2"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <div className="min-w-0">
-                    <span className="text-xs font-bold text-[#131B2E] truncate block">
-                      {name}
-                    </span>
-                    <span className="text-[10px] text-[#464555]">
-                      {maskNominal(spent)} / {maskNominal(item.budget_amount)} ({pct}%)
-                      {category ? ` • ${category}` : ""}
+            {pendingItems.map(({ item, name, category, spent, pct }) => {
+              const remaining = Math.max(0, item.budget_amount - spent);
+              return (
+                <div
+                  key={item.id}
+                  className="p-3 rounded-2xl bg-[#F2F3FF]/70 border border-[#E2E7FF]/80 space-y-2"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <span className="text-xs font-bold text-[#131B2E] truncate block">
+                        {name}
+                      </span>
+                      {category && (
+                        <span className="text-[10px] text-[#464555] block">
+                          {category}
+                        </span>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => onToggleItemRealized(item.id)}
+                      className="px-2.5 py-1.5 rounded-full bg-[#FFFFFF] hover:bg-[#6FFBBF]/40 border border-[#C7C4D8] hover:border-[#006E4B]/40 text-[#006E4B] text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer shrink-0 transition"
+                      title="Tandai selesai walau belum 100%"
+                    >
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      <span>Mark Done</span>
+                    </button>
+                  </div>
+                  <div className="relative h-5 w-full bg-[#EAEDFF] rounded-full overflow-hidden">
+                    <div
+                      className="h-full bg-[#3525CD] rounded-full transition-all duration-300"
+                      style={{ width: `${pct}%` }}
+                    />
+                    <span
+                      className={`absolute inset-0 flex items-center justify-center text-[10px] font-extrabold ${
+                        pct >= 55 ? "text-white" : "text-[#3525CD]"
+                      }`}
+                    >
+                      {pct}%
                     </span>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => onToggleItemRealized(item.id)}
-                    className="px-2.5 py-1.5 rounded-full bg-[#FFFFFF] hover:bg-[#6FFBBF]/40 border border-[#C7C4D8] hover:border-[#006E4B]/40 text-[#006E4B] text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer shrink-0 transition"
-                    title="Tandai selesai walau belum 100%"
-                  >
-                    <CheckCircle2 className="w-3.5 h-3.5" />
-                    <span>Mark Done</span>
-                  </button>
+                  <div className="flex items-center justify-between text-[11px]">
+                    <span className="text-[#464555] font-medium">Sisa Pengeluaran</span>
+                    <strong className="text-[#131B2E] font-extrabold">
+                      {maskNominal(remaining)}
+                    </strong>
+                  </div>
                 </div>
-                <div className="h-1.5 w-full bg-[#EAEDFF] rounded-full overflow-hidden">
-                  <div
-                    className="h-full bg-[#3525CD] rounded-full transition-all duration-300"
-                    style={{ width: `${pct}%` }}
-                  />
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>
