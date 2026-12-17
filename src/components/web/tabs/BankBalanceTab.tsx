@@ -31,6 +31,7 @@ export const BankBalanceTab: React.FC = () => {
   const [transferNotes, setTransferNotes] = useState<string>("");
   const [walletMsg, setWalletMsg] = useState<{ type: "ok" | "err"; text: string } | null>(null);
   const [isAddWalletOpen, setIsAddWalletOpen] = useState(false);
+  const [isTransferring, setIsTransferring] = useState(false);
   const [newWalletName, setNewWalletName] = useState("");
   const [newWalletGroup, setNewWalletGroup] = useState<WalletGroup>("BANK");
 
@@ -55,25 +56,31 @@ export const BankBalanceTab: React.FC = () => {
 
   const handleTransferSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const res = await transferBetweenWallets({
-      from_wallet_id: transferFromId,
-      to_wallet_id: transferToId,
-      amount: transferAmount,
-      transfer_date: transferDate,
-      notes: transferNotes,
-    });
-    if (res.success) {
-      if (transferFromId === "w-bca") {
-        updateBankBalance((currentMonthData.real_bca_balance || 0) - transferAmount, currentMonthData.real_jago_balance || 0);
-      } else if (transferToId === "w-bca") {
-        updateBankBalance((currentMonthData.real_bca_balance || 0) + transferAmount, currentMonthData.real_jago_balance || 0);
+    if (isTransferring) return;
+    setIsTransferring(true);
+    try {
+      const res = await transferBetweenWallets({
+        from_wallet_id: transferFromId,
+        to_wallet_id: transferToId,
+        amount: transferAmount,
+        transfer_date: transferDate,
+        notes: transferNotes,
+      });
+      if (res.success) {
+        if (transferFromId === "w-bca") {
+          updateBankBalance((currentMonthData.real_bca_balance || 0) - transferAmount, currentMonthData.real_jago_balance || 0);
+        } else if (transferToId === "w-bca") {
+          updateBankBalance((currentMonthData.real_bca_balance || 0) + transferAmount, currentMonthData.real_jago_balance || 0);
+        }
+        setTransferAmount(0);
+        setTransferNotes("");
+        setWalletMsg({ type: "ok", text: "Transfer antar wallet berhasil dicatat!" });
+        setTimeout(() => setWalletMsg(null), 2500);
+      } else {
+        setWalletMsg({ type: "err", text: res.message || "Gagal melakukan transfer." });
       }
-      setTransferAmount(0);
-      setTransferNotes("");
-      setWalletMsg({ type: "ok", text: "Transfer antar wallet berhasil dicatat!" });
-      setTimeout(() => setWalletMsg(null), 2500);
-    } else {
-      setWalletMsg({ type: "err", text: res.message || "Gagal melakukan transfer." });
+    } finally {
+      setIsTransferring(false);
     }
   };
 
@@ -315,10 +322,10 @@ export const BankBalanceTab: React.FC = () => {
 
             <button
               type="submit"
-              disabled={transferAmount <= 0 || transferFromId === transferToId}
+              disabled={isTransferring || transferAmount <= 0 || transferFromId === transferToId}
               className="w-full py-2.5 rounded-full bg-gradient-to-r from-[#006194] to-[#0284C7] disabled:opacity-40 text-white font-bold text-xs cursor-pointer"
             >
-              Pindahkan Saldo
+              {isTransferring ? "Memindahkan..." : "Pindahkan Saldo"}
             </button>
           </form>
 

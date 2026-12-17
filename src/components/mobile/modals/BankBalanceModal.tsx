@@ -43,7 +43,8 @@ export const BankBalanceModal: React.FC<BankBalanceModalProps> = ({
   const [transferToId, setTransferToId] = useState<string>("w-cash");
   const [transferAmount, setTransferAmount] = useState<number>(0);
   const [transferNotes, setTransferNotes] = useState<string>("");
-  const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const [statusMsg, setStatusMsg] = useState<{ type: "ok" | "err"; text: string } | null>(null);
+  const [isTransferring, setIsTransferring] = useState<boolean>(false);
 
   useEffect(() => {
     if (isOpen) {
@@ -79,21 +80,27 @@ export const BankBalanceModal: React.FC<BankBalanceModalProps> = ({
 
   const handleTransfer = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!onTransferWallets) return;
-    const res = await onTransferWallets({
-      from_wallet_id: transferFromId,
-      to_wallet_id: transferToId,
-      amount: transferAmount,
-      transfer_date: new Date().toISOString().slice(0, 10),
-      notes: transferNotes,
-    });
-    if (res.success) {
-      setTransferAmount(0);
-      setTransferNotes("");
-      setStatusMsg("Transfer saldo berhasil!");
-      setTimeout(() => setStatusMsg(null), 2000);
-    } else {
-      setStatusMsg(res.message || "Gagal transfer.");
+    if (!onTransferWallets || isTransferring) return;
+    setIsTransferring(true);
+    setStatusMsg(null);
+    try {
+      const res = await onTransferWallets({
+        from_wallet_id: transferFromId,
+        to_wallet_id: transferToId,
+        amount: transferAmount,
+        transfer_date: new Date().toISOString().slice(0, 10),
+        notes: transferNotes,
+      });
+      if (res.success) {
+        setTransferAmount(0);
+        setTransferNotes("");
+        setStatusMsg({ type: "ok", text: "Transfer saldo berhasil!" });
+        setTimeout(() => setStatusMsg(null), 2500);
+      } else {
+        setStatusMsg({ type: "err", text: res.message || "Gagal transfer." });
+      }
+    } finally {
+      setIsTransferring(false);
     }
   };
 
@@ -152,8 +159,14 @@ export const BankBalanceModal: React.FC<BankBalanceModalProps> = ({
         )}
 
         {statusMsg && (
-          <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold text-center">
-            {statusMsg}
+          <div
+            className={`p-2.5 rounded-xl border text-xs font-bold text-center ${
+              statusMsg.type === "err"
+                ? "bg-rose-50 border-rose-200 text-rose-800"
+                : "bg-emerald-50 border-emerald-200 text-emerald-800"
+            }`}
+          >
+            {statusMsg.text}
           </div>
         )}
 
@@ -272,11 +285,11 @@ export const BankBalanceModal: React.FC<BankBalanceModalProps> = ({
 
             <button
               type="submit"
-              disabled={transferAmount <= 0 || transferFromId === transferToId}
+              disabled={isTransferring || transferAmount <= 0 || transferFromId === transferToId}
               className="w-full py-3 rounded-2xl font-bold text-xs shadow-xs transition flex items-center justify-center gap-2 bg-[#2196F3] hover:bg-[#1E88E5] disabled:opacity-40 text-white cursor-pointer"
             >
               <ArrowLeftRight className="w-4 h-4" />
-              <span>Pindahkan Saldo</span>
+              <span>{isTransferring ? "Memindahkan..." : "Pindahkan Saldo"}</span>
             </button>
           </form>
         )}

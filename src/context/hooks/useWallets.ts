@@ -135,7 +135,7 @@ export function useWallets({ broadcastSync }: UseWalletsOptions) {
     const nextToBalance = toWallet.balance + amount;
     const nowIso = new Date().toISOString();
     const newTransfer: WalletTransfer = {
-      id: `wt-${Date.now()}`,
+      id: `wt-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       from_wallet_id: fromWallet.id,
       to_wallet_id: toWallet.id,
       amount,
@@ -158,10 +158,14 @@ export function useWallets({ broadcastSync }: UseWalletsOptions) {
         return { success: false, message: `Gagal menyimpan transfer: ${trErr.message}` };
       }
 
-      await Promise.all([
+      const [fromRes, toRes] = await Promise.all([
         supabase.from("wallets").update({ balance: nextFromBalance }).eq("id", fromWallet.id),
         supabase.from("wallets").update({ balance: nextToBalance }).eq("id", toWallet.id),
       ]);
+      if (fromRes.error || toRes.error) {
+        const msg = fromRes.error?.message || toRes.error?.message || "Unknown error";
+        return { success: false, message: `Transfer tercatat, tapi gagal update saldo wallet: ${msg}` };
+      }
     }
 
     setWallets((prev) =>
